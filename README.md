@@ -12,6 +12,10 @@
 
 # EchoCancel
 
+> 🆕 **v0.4.0 is out** — fixes your voice leaking into Discord **full-screen share** audio, adds **automatic updates** and a new icon. Using v0.3.0? [Download v0.4.0](../../releases/latest) once by hand — from now on EchoCancel updates itself. · [What's new](#updates)
+>
+> 🇹🇷 **v0.4.0 çıktı** — tüm ekran paylaşımında sesinin yayına gitmesi düzeltildi, **otomatik güncelleme** ve yeni simge geldi. v0.3.0 kullanıyorsan [v0.4.0'ı](../../releases/latest) bir kez elle indir; bundan sonra EchoCancel kendini güncelliyor. · [Yenilikler](#güncellemeler)
+
 **Use your speakers *and* your mic in Discord — without everyone hearing your game, your YouTube video, or themselves.**
 
 If you play or chat with **speakers instead of a headset**, everything that comes out of them — game sounds, music, videos, your friends talking — goes straight back into your microphone. Your friends hear an echo of themselves and your game on top of your voice. Discord's own *Echo Cancellation* only knows about Discord's own sound, and *Krisp* is built for background noise, so game audio, music and videos from other apps still get through.
@@ -53,7 +57,7 @@ Top: what your speakers play. Middle: what your microphone picks up — your voi
 </p>
 <p align="center"><sub><b>General:</b> the speakers are playing (purple bar), but nothing reaches Discord (green bar stays empty) until you speak.<br><b>Settings:</b> language, start with Windows, noise suppression, setup check and one-click uninstall.</sub></p>
 
-It lives in the tray next to the clock. The icon colour shows the state: **grey** off · **orange** waiting / learning the echo · **blue** ready · **green** you're on air.
+It lives in the tray next to the clock. The icon colour shows the state: **grey** off · **amber** starting / learning the echo · **orange** ready · **green** you're on air.
 
 ## Install (one click)
 
@@ -66,6 +70,27 @@ It lives in the tray next to the clock. The icon colour shows the state: **grey*
    * **Output Device:** your speakers (same as in EchoCancel)
    * **Echo Cancellation:** off · **Input Sensitivity:** turn off automatic, slide almost all the way left
 3. Click the fox icon next to the clock (orange = ready, green = you are talking) to open EchoCancel. Done.
+
+## Updates
+
+**EchoCancel updates itself (from v0.4.0 on).** A few seconds after start and then every 6 hours it checks this repository's [latest release](../../releases/latest). When a new version is out:
+
+1. A notification pops up next to the clock: *“EchoCancel vX.Y.Z is available”*. An **Update** button also appears in the app window and in the tray menu.
+2. One click downloads the installer, checks its size and **SHA-256** against GitHub, and installs it silently. Windows asks for permission once (**Yes**).
+3. EchoCancel closes, updates and **reopens by itself**. Your settings are kept.
+
+Nothing is sent anywhere: the app only reads the public release information from GitHub. You can turn the check off in **Settings → Check for updates**, or check manually with the button below it.
+
+> ⚠️ **Coming from v0.3.0 or older?** Those versions can't update themselves. Download the latest `EchoCancel-Setup-x.y.z.exe` from [Releases](../../releases/latest) once and install it over the old one (settings are kept). After that, updates are automatic.
+
+### What's new
+
+| Version | Date | Changes |
+|---|---|---|
+| **0.4.0** | Dec 2026 | 🖥️ **Full-screen share fix:** when you shared your whole screen in Discord, your voice went out twice (mic + stream audio). EchoCancel now writes to the cable in WASAPI exclusive mode, which Discord's screen-audio capture can't pick up (measured: −15 dB leak → none). Toggle: *Settings → Screen-share protection*. <br>⬆️ **Automatic updates** with one click. <br>🦊 **New fox icon**: tray & taskbar turn orange when ready, green while you talk. |
+| 0.3.0 | Nov 2026 | English / Türkçe interface, General & Settings tabs, Uninstall button, renamed from YankıKes to EchoCancel, first public release. |
+
+Full release notes: [Releases](../../releases).
 
 > **Windows SmartScreen** may say “Windows protected your PC” because the installer is not code-signed. Click **More info → Run anyway**. The full source code is in this repository.
 
@@ -169,6 +194,25 @@ Kulaklık yerine hoparlör kullanıyorsan, hoparlörden çıkan her şey mikrofo
 3. Saatin yanındaki tilki simgesine tıkla. Arayüz Windows diline göre Türkçe ya da İngilizce açılır; Ayarlar sekmesinden değiştirebilirsin.
 
 SmartScreen "Windows bilgisayarınızı korudu" derse: **Ek bilgi → Yine de çalıştır** (kurulum dosyası imzasız; kaynak kodun tamamı bu depoda).
+
+### Güncellemeler
+
+**EchoCancel kendini güncelliyor (v0.4.0 ve sonrası).** Açıldıktan birkaç saniye sonra ve sonra 6 saatte bir bu deponun [son sürümüne](../../releases/latest) bakar. Yeni sürüm çıktığında:
+
+1. Saatin yanında bir bildirim çıkar: *“EchoCancel vX.Y.Z hazır”*. Uygulama penceresinde ve tepsi menüsünde de **Güncelle** düğmesi belirir.
+2. Tek tıkla kurulum dosyasını indirir, boyutunu ve **SHA-256** özetini GitHub'dakiyle karşılaştırır, sessizce kurar. Windows bir kez izin ister (**Evet**).
+3. EchoCancel kapanır, güncellenir ve **kendiliğinden yeniden açılır**. Ayarların korunur.
+
+Hiçbir yere bilgi gönderilmez; uygulama yalnızca GitHub'daki herkese açık sürüm bilgisini okur. Denetimi **Ayarlar → Güncellemeleri denetle** ile kapatabilir ya da altındaki düğmeyle elle denetleyebilirsin.
+
+> ⚠️ **v0.3.0 ya da daha eskisini mi kullanıyorsun?** Bu sürümler kendini güncelleyemez. [Releases](../../releases/latest) sayfasından en son `EchoCancel-Setup-x.y.z.exe` dosyasını bir kez indirip eskisinin üzerine kur (ayarlar korunur). Bundan sonrası otomatik.
+
+**Yenilikler**
+
+| Sürüm | Tarih | Değişiklikler |
+|---|---|---|
+| **0.4.0** | Aralık 2026 | 🖥️ **Tüm ekran paylaşımı düzeltmesi:** Discord'da tüm ekranı paylaşınca sesin iki kez gidiyordu (mikrofon + yayın sesi). EchoCancel artık kabloya özel (exclusive) modda yazıyor, Discord'un ekran sesi bunu yakalayamıyor (ölçüm: −15 dB sızıntı → yok). Ayar: *Ayarlar → Ekran paylaşımı koruması*. <br>⬆️ Tek tıkla **otomatik güncelleme**. <br>🦊 **Yeni tilki simgesi**: tepsi ve görev çubuğunda hazırken turuncu, konuşurken yeşil. |
+| 0.3.0 | Kasım 2026 | Türkçe / İngilizce arayüz, Genel ve Ayarlar sekmeleri, Kaldır düğmesi, YankıKes adı EchoCancel oldu, ilk herkese açık sürüm. |
 
 Ayrıntılı Türkçe teknik notlar: [`docs/teknik-notlar-tr.md`](docs/teknik-notlar-tr.md).
 
