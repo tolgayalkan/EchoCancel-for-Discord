@@ -17,11 +17,11 @@ internal static class UiShots
                 Key = "idle", Title = L.T("Hazır", "Ready"), Sub = L.T("Sen konuşunca açılır", "Opens when you speak"),
                 Mic = "Brio 100", Speaker = "Realtek Audio", Output = L.T("Otomatik (CABLE Input)", "Automatic (CABLE Input)"),
                 MicDb = -50, SpeakerDb = -26, Cpu = L.T("%0,5", "0.5%"), Ram = "24 MB", Latency = "100 ms", Autostart = true, CanUninstall = true,
-                ExclusiveHint = L.T("Tam ekran paylaşınca sesin ikinci kez gitmez", "Keeps your voice out of the stream audio"),
+                ExclusiveHint = L.T("Tam ekranda sesin iki kez gitmez", "Keeps your voice out of the stream"),
                 CheckText = L.T("Şimdi güncelleme denetle", "Check for updates now"), UpdateText = L.T("v0.6.0 sürümüne güncelle", "Update to v0.6.0"),
             };
             set(v);
-            int w = (int)(MainView.W * k), h = (int)(MainView.H * k);
+            int w = (int)(MainView.W * k), h = (int)(v.H * k);
             using var bmp = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
             using (var g = Graphics.FromImage(bmp)) { v.Paint(g); set(v); for (int i = 0; i < 60; i++) { v.Paint(g); if (!v.Animating) break; } }
             var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
@@ -35,11 +35,11 @@ internal static class UiShots
             Shot($"{lang}-ready", lang, 2, _ => { });
             Shot($"{lang}-talk-advanced", lang, 2, v => { Talk(v); v.S.ShowPerformance = v.S.ShowLevels = true; });
             Shot($"{lang}-settings", lang, 2, v => v.Settings = true);
-            Shot($"{lang}-settings2", lang, 2, v => { v.Settings = true; v.ScrollTo(520); });
+            Shot($"{lang}-settings2", lang, 2, v => { v.Settings = true; v.ScrollTo(440); });
             Shot($"{lang}-settings3", lang, 2, v => { v.Settings = true; v.ScrollTo(5000); });
         }
-        Shot("tr-perf-1x", "tr", 1, v => v.S.ShowPerformance = true);
-        Shot("tr-off", "tr", 1, v => { v.S.Enabled = false; v.M.Key = "off"; v.M.Title = "Kapalı"; v.M.Sub = "Discord'a sessizlik gidiyor"; });
+        Shot("tr-perf-1x", "tr", MainView.Compact, v => v.S.ShowPerformance = true);
+        Shot("tr-off", "tr", MainView.Compact, v => { v.S.Enabled = false; v.M.Key = "off"; v.M.Title = "Kapalı"; v.M.Sub = "Discord'a sessizlik gidiyor"; });
         Shot("tr-worst", "tr", 1.25f, v => { v.S.ShowPerformance = v.S.ShowLevels = true; v.M.HasUpdate = true; v.M.SubClickable = true; v.M.Key = "wait"; v.M.Title = "Bir eksik var"; v.M.Sub = "Discord girişi: Discord'un mikrofonu CABLE Output değil, bu yüzden sesin gitmiyor"; });
         return 0;
     }

@@ -64,15 +64,27 @@ internal sealed class MainForm : Form
     /// <summary>Ekran ölçeğine uyar; kısa ekranda pencere sığacak kadar küçülür.</summary>
     private void Fit(Rectangle wa)
     {
-        float k = Math.Min(DeviceDpi / 96f, (wa.Height - 16) / (float)MainView.H);
+        float k = Math.Min(DeviceDpi / 96f * MainView.Compact, (wa.Height - 16) / (float)MainView.MaxH);
         _v.K = Math.Max(0.6f, k);
-        Size = new Size((int)MathF.Round(MainView.W * _v.K), (int)MathF.Round(MainView.H * _v.K));
+        Size = Wanted;
+    }
+
+    private Size Wanted => new((int)MathF.Round(MainView.W * _v.K), (int)MathF.Round(_v.H * _v.K));
+
+    /// <summary>Bir satır açılıp kapanınca alt kenar yerinde kalır, pencere yukarı doğru uzar.</summary>
+    private void FitHeight()
+    {
+        var w = Wanted;
+        if (Size == w) return;
+        int top = Math.Max(Screen.FromControl(this).WorkingArea.Top, Bottom - w.Height);
+        Bounds = new Rectangle(Left, top, w.Width, w.Height);
     }
 
     private void Render()
     {
         if (!IsHandleCreated || IsDisposed || !Visible || WindowState == FormWindowState.Minimized) return;
-        try { _surface.Draw(Handle, (int)MathF.Round(MainView.W * _v.K), (int)MathF.Round(MainView.H * _v.K), MainView.Corner * _v.K, _v.Paint); }
+        FitHeight();
+        try { _surface.Draw(Handle, Wanted.Width, Wanted.Height, MainView.Corner * _v.K, _v.Paint); }
         catch (Exception ex) { Log.Write("Render: " + ex.Message); }
         _timer.Interval = _v.Animating ? 15 : 50;
     }
@@ -243,7 +255,7 @@ internal sealed class MainForm : Form
         string hint = !_s.ExclusiveOutput
             ? L.T("Kapalı: tam ekran paylaşınca sesin yayına da gidebilir", "Off: your voice may also go into full-screen share audio")
             : _e.OutputShared ? L.T("Kablo özel modu kabul etmedi; koruma çalışmıyor", "The cable refused exclusive mode; protection inactive")
-            : L.T("Tam ekran paylaşınca sesin ikinci kez gitmez", "Keeps your voice out of the stream audio");
+            : L.T("Tam ekranda sesin iki kez gitmez", "Keeps your voice out of the stream");
         bool changed = t != m.Title || sub != m.Sub || click != m.SubClickable || key != m.Key || hint != m.ExclusiveHint;
         (m.Title, m.Sub, m.SubClickable, m.Key, m.ExclusiveHint) = (t, sub, click, key, hint);
         if (key != _iconKey) { _iconKey = key; Icon = Icons.Get(key); if (IsHandleCreated) Taskbar.SetBadge(Handle, key, null); } // görev çubuğu simgesi ve rozeti duruma göre değişir

@@ -52,13 +52,17 @@ internal sealed record UiModel
 }
 
 /// <summary>
-/// Bütün pencereyi tek yüzeye çizer (400×760 mantıksal piksel) ve tıklama alanlarını tutar.
+/// Bütün pencereyi tek yüzeye çizer (400 mantıksal piksel genişlik, içeriğe göre yükseklik) ve tıklama alanlarını tutar.
 /// Motoru bilmez; her işlem <see cref="Act"/> ile (ad, değer) olarak dışarı bildirilir.
 /// </summary>
 internal sealed class MainView
 {
-    public const int W = 400, H = 760, Corner = 44;
-    private const float ViewTop = 116;
+    public const int W = 400, Corner = 40, MaxH = 572 + 34 + 72 + 50;
+    /// <summary>Mantıksal ölçüler ekrana bu oranla küçültülür.</summary>
+    public const float Compact = 0.86f;
+    private const float ViewTop = 104;
+    /// <summary>Ek satırlar (performans, seviyeler, güncelleme) yalnızca açıkken yer kaplar.</summary>
+    public int H => 572 + (S.ShowPerformance ? 34 : 0) + (S.ShowLevels ? 72 : 0) + (M.HasUpdate ? 50 : 0);
 
     public UiModel M = new();
     public readonly AppSettings S;
@@ -80,6 +84,7 @@ internal sealed class MainView
     private readonly float[] _lv = [-100, -100, -100];
     private Graphics G = null!;
 
+    private const float RingSize = 214;
     private static readonly double[] GuardValues = [16, 12, 8];
     private static readonly int[] LookValues = [10, 20, 30, 50];
 
@@ -117,9 +122,9 @@ internal sealed class MainView
 
     private void TitleBar()
     {
-        Text("EchoCancel", Fonts.Sans, 13, Sub, R(28, 10, 200, 40));
-        IconButton("min", R(302, 10, 40, 40), () => Act?.Invoke("minimize", 0), r => Lines(1.2f, C(0xC9C9CE), (16, 20), (26, 20)));
-        IconButton("close", R(342, 10, 40, 40), () => Act?.Invoke("close", 0), r => { Lines(1.2f, C(0xC9C9CE), (15, 15), (25, 25)); Lines(1.2f, C(0xC9C9CE), (25, 15), (15, 25)); });
+        Text("EchoCancel", Fonts.Sans, 14, Sub, R(28, 6, 200, 40));
+        IconButton("min", R(304, 6, 40, 40), () => Act?.Invoke("minimize", 0), r => Lines(1.2f, C(0xC9C9CE), (16, 20), (26, 20)));
+        IconButton("close", R(344, 6, 40, 40), () => Act?.Invoke("close", 0), r => { Lines(1.2f, C(0xC9C9CE), (15, 15), (25, 25)); Lines(1.2f, C(0xC9C9CE), (25, 15), (15, 25)); });
     }
 
     private void PaintHome()
@@ -128,53 +133,52 @@ internal sealed class MainView
         if (M.Key != _ringKey) { _ringPrev = _ringKey; _ringKey = M.Key; _fade = 0; }
         if (_fade < 1) { _fade = SystemInformation.UIEffectsEnabled ? Math.Min(1, _fade + 0.12f) : 1; Animating |= _fade < 1; }
 
-        Text(M.Title, Fonts.Display, 36, Color.White, R(16, 62, W - 32, 46), 1);
+        Text(M.Title, Fonts.Display, 32, Color.White, R(16, 48, W - 32, 40), 1);
         bool warn = M.SubClickable;
-        var subR = R(24, 108, W - 48, 42);
+        var subR = R(24, 88, W - 48, 40);
         Text(M.Sub, Fonts.Sans, 15, warn ? C(_hover == "warn" ? 0xFFE9A8 : 0xFFD166) : Sub, subR, 1, 0, wrap: true);
         if (warn) Tap("warn", subR, () => Act?.Invoke("setup", 0));
 
-        // Ek satırlar açıldıkça halka küçülür; pencere boyu değişmez.
-        float extra = (S.ShowLevels ? 82 : 0) + (M.HasUpdate ? 50 : 0);
-        float d = Anim("ring", 304 - extra), top = 161, x0 = (W - d) / 2;
+        float d = RingSize, top = 134, x0 = (W - d) / 2;
         Ring(_ringPrev, x0, top, d, 1 - _fade); Ring(_ringKey, x0, top, d, _fade);
-        float fox = d * 0.342f, cy = top + d / 2 - d * 0.052f;
+        float fox = d * 0.37f, cy = top + d / 2 - d * 0.06f;
         G.DrawImage(Icons.Image(M.Key, 256), R((W - fox) / 2, cy - fox / 2, fox, fox));
         bool on = S.Enabled;
-        Text(on ? L.T("Kapat", "Turn off") : L.T("Aç", "Turn on"), Fonts.Medium, 15, C(_hover == "power" ? 0xFFFFFF : 0xE6E6EA), R(100, cy + fox / 2 + 7, 200, 28), 1);
-        Tap("power", R(x0 + 40, top + 40, d - 80, d - 80), () => Act?.Invoke("power", on ? 0 : 1));
+        Text(on ? L.T("Kapat", "Turn off") : L.T("Aç", "Turn on"), Fonts.Medium, 15, C(_hover == "power" ? 0xFFFFFF : 0xE6E6EA), R(100, cy + fox / 2 + 4, 200, 26), 1);
+        Tap("power", R(x0 + 28, top + 28, d - 56, d - 56), () => Act?.Invoke("power", on ? 0 : 1));
 
-        float y = top + d + 30;
+        float y = top + d + 18;
         if (S.ShowLevels)
         {
             _levelsY = y;
             Levels();
-            y += 82;
+            y += 72;
         }
-        Device("mic", R(16, y, 157, 44), M.Mic, true);
-        Device("spk", R(181, y, 203, 44), M.Speaker, false);
-        y += 62;
+        Device("mic", R(16, y, 157, 42), M.Mic, true);
+        Device("spk", R(181, y, 203, 42), M.Speaker, false);
+        y += 55;
         int gi = Nearest(GuardValues, S.EchoGuardDb);
         Text(L.T("Koruma", "Protection"), Fonts.Medium, 14, Color.White, R(24, y, 120, 18));
         Text(new[] { L.T("Sesin daha az kesilir", "Your voice is cut less"), L.T("Dengeli, önerilen", "Balanced, recommended"), L.T("Hoparlör hiç sızmaz", "No speaker leaks") }[gi],
             Fonts.Sans, 14, Sub, R(140, y, 236, 18), 2);
-        Segments("guard", R(16, y + 28, W - 32, 52), [L.T("Hafif", "Light"), "Normal", L.T("Sıkı", "Strict")], gi, Bar);
-        y += 80;
+        Segments("guard", R(16, y + 25, W - 32, 46), [L.T("Hafif", "Light"), "Normal", L.T("Sıkı", "Strict")], gi, Bar);
+        y += 71;
         if (S.ShowPerformance)
         {
             float w = (W - 40) / 3f;
-            Stat(R(20, y, w, 46), L.T("İşlemci", "CPU"), M.Cpu, 0);
-            Stat(R(20 + w, y, w, 46), "RAM", M.Ram, 1);
-            Stat(R(20 + 2 * w, y, w, 46), L.T("Gecikme", "Delay"), M.Latency, 2);
+            Stat(R(20, y, w, 42), L.T("İşlemci", "CPU"), M.Cpu, 0);
+            Stat(R(20 + w, y, w, 42), "RAM", M.Ram, 1);
+            Stat(R(20 + 2 * w, y, w, 42), L.T("Gecikme", "Delay"), M.Latency, 2);
+            y += 34;
         }
-        y += 46;
+        y += 12;
         if (M.HasUpdate) { WhiteButton("update", R(16, y, W - 32, 44), M.UpdateText, !M.UpdateBusy); y += 50; }
 
-        Fill(R(16, 684, W - 32, 60), 30, C(0x2A2A2D)); Fill(R(17, 685, W - 34, 58), 29, Bar);
-        Fill(R(20, 688, 180, 52), 26, Lit);
-        Text(L.T("Genel", "General"), Fonts.Medium, 15, Color.White, R(20, 688, 180, 52), 1);
-        Text(L.T("Ayarlar", "Settings"), Fonts.Medium, 15, C(_hover == "nav" ? 0xFFFFFF : 0xC9C9CE), R(200, 688, 180, 52), 1);
-        Tap("nav", R(200, 688, 180, 52), () => { Settings = true; _scroll = _scrollTo = 0; });
+        Fill(R(16, y, W - 32, 52), 26, C(0x2A2A2D)); Fill(R(17, y + 1, W - 34, 50), 25, Bar);
+        Fill(R(20, y + 4, 180, 44), 22, Lit);
+        Text(L.T("Genel", "General"), Fonts.Medium, 15, Color.White, R(20, y + 4, 180, 44), 1);
+        Text(L.T("Ayarlar", "Settings"), Fonts.Medium, 15, C(_hover == "nav" ? 0xFFFFFF : 0xC9C9CE), R(200, y + 4, 180, 44), 1);
+        Tap("nav", R(200, y + 4, 180, 44), () => { Settings = true; _scroll = _scrollTo = 0; });
     }
 
     private float _levelsY;
@@ -201,9 +205,9 @@ internal sealed class MainView
     private void Stat(RectangleF r, string label, string value, int align)
     {
         // etiket gri, değer beyaz; ikisi birlikte sütuna hizalanır
-        float lw = Measure(label + " ", 13, Fonts.Sans) + 4, vw = Measure(value, 13, Fonts.Medium), x = align == 0 ? r.X + 4 : align == 1 ? r.X + (r.Width - lw - vw) / 2 : r.Right - lw - vw - 4;
-        Text(label, Fonts.Sans, 13, Sub, R(x, r.Y, lw + 4, r.Height));
-        Text(value, Fonts.Medium, 13, Color.White, R(x + lw, r.Y, vw + 6, r.Height));
+        float lw = Measure(label + " ", 14, Fonts.Sans) + 3, vw = Measure(value, 14, Fonts.Medium), x = align == 0 ? r.X + 4 : align == 1 ? r.X + (r.Width - lw - vw) / 2 : r.Right - lw - vw - 4;
+        Text(label, Fonts.Sans, 14, Sub, R(x, r.Y, lw + 4, r.Height));
+        Text(value, Fonts.Medium, 14, Color.White, R(x + lw, r.Y, vw + 6, r.Height));
     }
 
     private void Level(int i, string name, float db, Color c, float y)
@@ -220,7 +224,7 @@ internal sealed class MainView
     private void Device(string id, RectangleF r, string name, bool mic)
     {
         Fill(r, 22, _hover == id ? C(0x2A2A2D) : Pill);
-        float tw = Math.Min(Measure(name, 14, Fonts.Medium), r.Width - 28 - 24), x = r.X + (r.Width - tw - 24) / 2, y = r.Y + 14;
+        float tw = Math.Min(Measure(name, 14, Fonts.Medium), r.Width - 28 - 24), x = r.X + (r.Width - tw - 24) / 2, y = r.Y + 13;
         using (var p = new Pen(Color.White, 1.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
             if (mic)
             {
@@ -296,8 +300,8 @@ internal sealed class MainView
         G.ResetClip();
 
         // üst başlık ve ince kaydırma çubuğu
-        IconButton("back", R(16, 60, 44, 44), () => Settings = false, r => { Lines(1.6f, Color.White, (29, 22), (15, 22)); Lines(1.6f, Color.White, (21, 16), (15, 22), (21, 28)); }, Color.FromArgb(26, 255, 255, 255));
-        Text(L.T("Ayarlar", "Settings"), Fonts.Display, 26, Color.White, R(70, 60, 260, 44), 1);
+        IconButton("back", R(16, 50, 44, 44), () => Settings = false, r => { Lines(1.6f, Color.White, (29, 22), (15, 22)); Lines(1.6f, Color.White, (21, 16), (15, 22), (21, 28)); }, Color.FromArgb(26, 255, 255, 255));
+        Text(L.T("Ayarlar", "Settings"), Fonts.Display, 26, Color.White, R(70, 50, 260, 44), 1);
         if (max > 1)
         {
             float vh = H - ViewTop - 60, th = Math.Max(40, vh * (H - ViewTop) / _contentH);
@@ -320,16 +324,16 @@ internal sealed class MainView
         Text(label, Fonts.Medium, 15, Color.White, R(36, y, 320, 20));
         Segments(id, R(36, y + 30, 328, 48), items, sel, Color.FromArgb(77, 0, 0, 0));
         if (hint == null) return y + 98;
-        float h = WrapH(hint, 13, 320);
-        Text(hint, Fonts.Sans, 13, C(0xC9BFB4), R(38, y + 86, 324, h + 4), 0, 0, wrap: true);
+        float h = WrapH(hint, 14, 320);
+        Text(hint, Fonts.Sans, 14, C(0xC9BFB4), R(38, y + 86, 324, h + 4), 0, 0, wrap: true);
         return y + 86 + h + 18;
     }
 
     private float Toggle(string id, string label, string hint, bool on, float y)
     {
-        float hh = WrapH(hint, 13, 256), h = 24 + hh;
+        float hh = WrapH(hint, 14, 268), h = 24 + hh;
         Text(label, Fonts.Medium, 15, Color.White, R(36, y, 264, 20));
-        Text(hint, Fonts.Sans, 13, C(0xC9BFB4), R(36, y + 22, 260, hh + 4), 0, 0, wrap: true);
+        Text(hint, Fonts.Sans, 14, C(0xC9BFB4), R(36, y + 22, 272, hh + 4), 0, 0, wrap: true);
         float a = Anim(id, on ? 1 : 0), ty = y + (h - 30) / 2;
         Fill(R(312, ty, 52, 30), 15, Theme.Mix(C(_hover == id ? 0x7A7067 : 0x675D53), C(0xFFB02E), a));
         Fill(R(315 + 22 * a, ty + 3, 24, 24), 12, Theme.Mix(Color.White, C(0x2A1700), a));
@@ -439,11 +443,11 @@ internal sealed class MainView
     private void Ring(string key, float x, float y, float d, float alpha)
     {
         if (alpha <= 0.01f) return;
-        int n = (int)MathF.Round(304 * K); // tam boyda üretilir, küçülünce ölçeklenir
+        int n = (int)MathF.Round(RingSize * K);
         if (!_rings.TryGetValue((key, n), out var bmp))
         {
             foreach (var old in _rings.Where(p => p.Key.Item2 != n).ToList()) { old.Value.Dispose(); _rings.Remove(old.Key); }
-            _rings[(key, n)] = bmp = MakeRing(Stops[key], n, 28 * K);
+            _rings[(key, n)] = bmp = MakeRing(Stops[key], n, 21 * K);
         }
         if (alpha >= 0.99f) { G.DrawImage(bmp, R(x, y, d, d)); return; }
         using var ia = new ImageAttributes(); ia.SetColorMatrix(new ColorMatrix { Matrix33 = alpha });
@@ -486,7 +490,7 @@ internal sealed class MainView
     private unsafe void Warm()
     {
         int w = (int)MathF.Round(W * K), h = (int)MathF.Round(H * K);
-        if (_warm == null || _warm.Width != w)
+        if (_warm == null || _warm.Width != w || _warm.Height != h)
         {
             _warm?.Dispose(); _warm = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
             (float, int)[] st = [(0, 0x4A2A08), (0.6f, 0x22160A), (1, 0x140E08)];
@@ -497,7 +501,7 @@ internal sealed class MainView
                 byte* p = (byte*)data.Scan0 + y * data.Stride;
                 for (int x = 0; x < w; x++, p += 4)
                 {
-                    float dx = (x / K - 400) / 420, dy = (y / K - 380) / 520;
+                    float dx = (x / K - 400) / 420, dy = (y / K - H * 0.5f) / (H * 0.68f);
                     var q = Mix3(st, Math.Min(1, MathF.Sqrt(dx * dx + dy * dy)));
                     float n = rnd.NextSingle(); // bantlaşmayı önleyen hafif titreme
                     p[0] = (byte)(q.b + n); p[1] = (byte)(q.g + n); p[2] = (byte)(q.r + n); p[3] = 255;
