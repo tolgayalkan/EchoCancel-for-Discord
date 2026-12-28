@@ -2,10 +2,10 @@ using System.Drawing.Imaging;
 
 namespace EchoCancel.App;
 
-/// <summary>EchoCancel.exe --ui-shots KLASÖR: arayüzü örnek değerlerle PNG'ye çizer (README görselleri ve gözle kontrol).</summary>
+/// <summary>EchoCancel.exe --ui-shots KLASÖR [ölçek]: arayüzü örnek değerlerle PNG'ye çizer (README görselleri ve gözle kontrol).</summary>
 internal static class UiShots
 {
-    public static unsafe int Run(string dir)
+    public static unsafe int Run(string dir, float k2 = 2)
     {
         Directory.CreateDirectory(dir);
         void Shot(string name, string lang, float k, Action<MainView> set)
@@ -32,11 +32,11 @@ internal static class UiShots
         void Talk(MainView v) { v.M.Key = "talk"; v.M.Title = L.T("Sesin gidiyor", "You're on air"); v.M.Sub = L.T("Hoparlörün sesi temizleniyor", "Speaker sound is being removed"); v.M.MicDb = -18; v.M.OutDb = -19; }
         foreach (string lang in new[] { "tr", "en" })
         {
-            Shot($"{lang}-ready", lang, 2, _ => { });
-            Shot($"{lang}-talk-advanced", lang, 2, v => { Talk(v); v.S.ShowPerformance = v.S.ShowLevels = true; });
-            Shot($"{lang}-settings", lang, 2, v => v.Settings = true);
-            Shot($"{lang}-settings2", lang, 2, v => { v.Settings = true; v.ScrollTo(440); });
-            Shot($"{lang}-settings3", lang, 2, v => { v.Settings = true; v.ScrollTo(5000); });
+            Shot($"{lang}-ready", lang, k2, _ => { });
+            Shot($"{lang}-talk-advanced", lang, k2, v => { Talk(v); v.S.ShowPerformance = v.S.ShowLevels = true; });
+            Shot($"{lang}-settings", lang, k2, v => v.Settings = true);
+            Shot($"{lang}-settings2", lang, k2, v => { v.Settings = true; v.ScrollTo(440); });
+            Shot($"{lang}-settings3", lang, k2, v => { v.Settings = true; v.ScrollTo(5000); });
         }
         Shot("tr-perf-1x", "tr", MainView.Compact, v => v.S.ShowPerformance = true);
         Shot("tr-off", "tr", MainView.Compact, v => { v.S.Enabled = false; v.M.Key = "off"; v.M.Title = "Kapalı"; v.M.Sub = "Discord'a sessizlik gidiyor"; });
