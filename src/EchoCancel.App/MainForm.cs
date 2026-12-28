@@ -16,6 +16,7 @@ internal sealed class MainForm : Form
     private readonly Action<string> _setLanguage;
     /// <summary>Elle denetim ve "Güncelle" düğmesi için TrayContext'in verdiği işlemler.</summary>
     public Action? CheckForUpdates, StartUpdate;
+    private static long _lastCheck = long.MinValue / 2;
     private string _iconKey = "off";
     private string? _warning;
 
@@ -43,7 +44,7 @@ internal sealed class MainForm : Form
         Fit(Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1920, 1040));
 
         _timer.Tick += (_, _) => OnTick();
-        VisibleChanged += (_, _) => { _timer.Enabled = Visible; if (Visible) { _lastTick = 0; RefreshAll(); Render(); } };
+        VisibleChanged += (_, _) => { _timer.Enabled = Visible; if (Visible) { _lastTick = 0; RefreshAll(); if (_v.Settings) AutoCheck(); Render(); } };
         _e.DevicesChanged += OnEngineEvent;
         _e.StateChanged += OnEngineEvent;
     }
@@ -108,7 +109,8 @@ internal sealed class MainForm : Form
             case "agc": _s.AutoGain = v == 1; Rebuild(); break;
             case "warmup": _s.WarmupMute = v == 1; Live(); break;
             case "lang": BeginInvoke(() => _setLanguage(v == 1 ? "en" : "tr")); return;
-            case "autoupdate": _s.AutoUpdateCheck = v == 1; _s.Save(); if (v == 1) CheckForUpdates?.Invoke(); break;
+            case "autoupdate": _s.AutoUpdateCheck = v == 1; _s.Save(); if (v == 1) Check(); break;
+            case "settings": AutoCheck(); break;
             case "exclusive": _s.ExclusiveOutput = v == 1; _s.Save(); _e.Restart(); RefreshState(); break;
             case "showperf": _s.ShowPerformance = v == 1; _s.Save(); RefreshStats(); break;
             case "showlevels": _s.ShowLevels = v == 1; _s.Save(); break;
@@ -116,7 +118,7 @@ internal sealed class MainForm : Form
                 try { Autostart.Set(v == 1); _v.M.Autostart = v == 1; }
                 catch (Exception ex) { Log.Write("Could not change autostart: " + ex.Message); }
                 break;
-            case "check": _v.M.CheckBusy = true; _v.M.CheckText = L.T("Denetleniyor…", "Checking…"); CheckForUpdates?.Invoke(); break;
+            case "check": Check(); break;
             case "update": StartUpdate?.Invoke(); break;
             case "mic": ShowDevicePicker(id, DeviceKind.Mic); break;
             case "spk": ShowDevicePicker(id, DeviceKind.Speaker); break;
@@ -129,6 +131,17 @@ internal sealed class MainForm : Form
         }
         Render();
     }
+
+    private void Check()
+    {
+        if (_v.M.CheckBusy || _v.M.UpdateBusy) return;
+        _lastCheck = Environment.TickCount64;
+        _v.M.CheckBusy = true; _v.M.CheckText = _v.M.CheckNote = L.T("Denetleniyor…", "Checking…");
+        CheckForUpdates?.Invoke();
+    }
+
+    /// <summary>Ayarlar her açıldığında yeni sürüme bakar; art arda girip çıkınca dakikada birden sık sormaz.</summary>
+    private void AutoCheck() { if (_s.AutoUpdateCheck && Environment.TickCount64 - _lastCheck > 60_000) Check(); }
 
     private void Live() { _s.Save(); _e.ApplyLive(); }
     private void Rebuild() { _s.Save(); _e.RebuildPipeline(); }
@@ -274,7 +287,7 @@ internal sealed class MainForm : Form
     public void SetUpdate(UpdateInfo? u, string? checkResult = null)
     {
         var m = _v.M;
-        m.CheckBusy = false; m.CheckText = checkResult ?? CheckLabel;
+        m.CheckBusy = false; m.CheckText = checkResult ?? CheckLabel; m.CheckNote = checkResult?.Split(" (")[0] ?? "";
         m.HasUpdate = u != null; m.UpdateBusy = false;
         if (u != null) m.UpdateText = L.T($"v{u.Version} sürümüne güncelle", $"Update to v{u.Version}");
         Render();

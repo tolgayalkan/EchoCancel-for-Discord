@@ -61,7 +61,7 @@ EchoCancel Zoom, Teams, OBS ve oyun içi sohbetle de çalışır: mikrofon olara
 
 ## Güncellemeler
 
-EchoCancel haftada bir yeni sürüm var mı diye bakar, varsa haber verir. Tek tıkla indirir, SHA-256 özetini kontrol eder, kurar ve uygulamayı yeniden açar. Ayarların korunur, Windows bir kez izin ister.
+EchoCancel **Ayarlar**'ı açtığında yeni sürüm var mı diye bakar. Varsa en üstte güncelleme düğmesi çıkar. Tek tıkla indirir, SHA-256 özetini kontrol eder, kurar ve uygulamayı yeniden açar. Ayarların korunur, Windows bir kez izin ister.
 
 Yalnızca GitHub'daki herkese açık sürüm bilgisini okur. **Ayarlar → Güncellemeleri denetle** ile kapatabilirsin.
 
@@ -72,7 +72,8 @@ Yalnızca GitHub'daki herkese açık sürüm bilgisini okur. **Ayarlar → Günc
 
 | Sürüm | Değişiklikler |
 |---|---|
-| **0.5.1** | Ekranda yaklaşık %45 daha az yer kaplayan pencere. Her boyutta okunan yeni tepsi simgesi. |
+| **0.5.2** | Güncelleme denetimi haftada bir yerine **Ayarlar** açılınca yapılıyor, sonucu en üstte yazıyor. |
+| 0.5.1 | Ekranda yaklaşık %45 daha az yer kaplayan pencere. Her boyutta okunan yeni tepsi simgesi. |
 | 0.5.0 | Durum halkalı yeni arayüz. **Gelişmiş** bölümünde isteğe bağlı işlemci, RAM, gecikme ve seviye çubukları. |
 | 0.4.2 | Daha net tilki simgesi. |
 | 0.4.1 | Görev çubuğu düğmesinde durum rozeti. Haftada bir güncelleme denetimi. |

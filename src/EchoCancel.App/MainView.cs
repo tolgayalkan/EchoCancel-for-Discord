@@ -48,7 +48,7 @@ internal sealed record UiModel
     public string Cpu = "", Ram = "", Latency = "";
     public string ExclusiveHint = "";
     public bool Autostart, CanUninstall, HasUpdate, UpdateBusy, CheckBusy;
-    public string UpdateText = "", CheckText = "";
+    public string UpdateText = "", CheckText = "", CheckNote = "";
 }
 
 /// <summary>
@@ -62,7 +62,7 @@ internal sealed class MainView
     public const float Compact = 0.86f;
     private const float ViewTop = 104;
     /// <summary>Ek satırlar (performans, seviyeler, güncelleme) yalnızca açıkken yer kaplar.</summary>
-    public int H => 572 + (S.ShowPerformance ? 34 : 0) + (S.ShowLevels ? 72 : 0) + (M.HasUpdate ? 50 : 0);
+    public int H => 572 + (S.ShowPerformance ? 34 : 0) + (S.ShowLevels ? 72 : 0) + (M.HasUpdate && !Settings ? 50 : 0);
 
     public UiModel M = new();
     public readonly AppSettings S;
@@ -178,7 +178,7 @@ internal sealed class MainView
         Fill(R(20, y + 4, 180, 44), 22, Lit);
         Text(L.T("Genel", "General"), Fonts.Medium, 15, Color.White, R(20, y + 4, 180, 44), 1);
         Text(L.T("Ayarlar", "Settings"), Fonts.Medium, 15, C(_hover == "nav" ? 0xFFFFFF : 0xC9C9CE), R(200, y + 4, 180, 44), 1);
-        Tap("nav", R(200, y + 4, 180, 44), () => { Settings = true; _scroll = _scrollTo = 0; });
+        Tap("nav", R(200, y + 4, 180, 44), () => { Settings = true; _scroll = _scrollTo = 0; Act?.Invoke("settings", 0); });
     }
 
     private float _levelsY;
@@ -254,9 +254,10 @@ internal sealed class MainView
 
         y = Card("app", L.T("Uygulama", "App") + " · v" + Application.ProductVersion.Split('+')[0], y, yy =>
         {
+            UpdateStatus(yy - 47);
             yy = Choice("lang", L.T("Dil", "Language"), ["Türkçe", "English"], L.En ? 1 : 0, null, yy);
             yy = Toggle("autostart", L.T("Windows ile başlat", "Start with Windows"), L.T("Oturum açınca tepside sessizce başlar", "Starts quietly in the tray when you sign in"), M.Autostart, yy);
-            yy = Toggle("autoupdate", L.T("Güncellemeleri denetle", "Check for updates"), L.T("Yeni sürüm çıkınca haber verir", "Tells you when a new version is out"), S.AutoUpdateCheck, yy);
+            yy = Toggle("autoupdate", L.T("Güncellemeleri denetle", "Check for updates"), L.T("Ayarlar'ı her açtığında yeni sürüme bakar", "Checks when you open Settings"), S.AutoUpdateCheck, yy);
             return Toggle("exclusive", L.T("Ekran paylaşımı koruması", "Screen-share protection"), M.ExclusiveHint, S.ExclusiveOutput, yy);
         });
         int gate = !S.GateEnabled ? 0 : S.GateSensitivity switch { GateSensitivity.Low => 1, GateSensitivity.High => 3, _ => 2 };
@@ -307,6 +308,17 @@ internal sealed class MainView
             float vh = H - ViewTop - 60, th = Math.Max(40, vh * (H - ViewTop) / _contentH);
             Fill(R(W - 8, ViewTop + 10 + (vh - th) * (_scroll / max), 3, th), 1.5f, Color.FromArgb(70, 255, 255, 255));
         }
+    }
+
+    /// <summary>İlk kartın başlık satırının sağı: güncelleme durumu ya da "Güncelle" düğmesi. Yer kaplamadığı için sonuç gelince altındakiler kaymaz.</summary>
+    private void UpdateStatus(float y)
+    {
+        if (!M.HasUpdate) { Text(M.CheckNote, Fonts.Sans, 14, C(0xC9BFB4), R(190, y, 174, 32), 2); return; }
+        float w = Math.Min(Measure(M.UpdateText, 14, Fonts.Semi) + 28, 190);
+        var r = R(364 - w, y, w, 32);
+        Fill(r, 16, M.UpdateBusy ? C(0x675D53) : _hover == "update-top" ? C(0xFFC25C) : C(0xFFB02E));
+        Text(M.UpdateText, Fonts.Semi, 14, M.UpdateBusy ? Color.White : C(0x2A1700), R(r.X + 8, r.Y, w - 16, 32), 1);
+        if (!M.UpdateBusy) Tap("update-top", R(r.X, r.Y - 6, w, 44), () => Act?.Invoke("update", 0));
     }
 
     private float Card(string id, string title, float y, Func<float, float> body)

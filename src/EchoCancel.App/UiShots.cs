@@ -18,7 +18,7 @@ internal static class UiShots
                 Mic = "Brio 100", Speaker = "Realtek Audio", Output = L.T("Otomatik (CABLE Input)", "Automatic (CABLE Input)"),
                 MicDb = -50, SpeakerDb = -26, Cpu = L.T("%0,5", "0.5%"), Ram = "24 MB", Latency = "100 ms", Autostart = true, CanUninstall = true,
                 ExclusiveHint = L.T("Tam ekranda sesin iki kez gitmez", "Keeps your voice out of the stream"),
-                CheckText = L.T("Şimdi güncelleme denetle", "Check for updates now"), UpdateText = L.T("v0.6.0 sürümüne güncelle", "Update to v0.6.0"),
+                CheckNote = L.T("Güncel", "Up to date"), CheckText = L.T("Şimdi güncelleme denetle", "Check for updates now"), UpdateText = L.T("v0.6.0 sürümüne güncelle", "Update to v0.6.0"),
             };
             set(v);
             int w = (int)(MainView.W * k), h = (int)(v.H * k);
@@ -38,6 +38,9 @@ internal static class UiShots
             Shot($"{lang}-settings2", lang, k2, v => { v.Settings = true; v.ScrollTo(440); });
             Shot($"{lang}-settings3", lang, k2, v => { v.Settings = true; v.ScrollTo(5000); });
         }
+        Shot("tr-upd", "tr", k2, v => { v.Settings = true; v.M.HasUpdate = true; v.M.UpdateText = "v0.6.0 sürümüne güncelle"; });
+        Shot("tr-upd-busy", "tr", k2, v => { v.Settings = true; v.M.HasUpdate = v.M.UpdateBusy = true; v.M.UpdateText = "İndiriliyor… %42"; });
+        Shot("en-upd", "en", k2, v => { v.Settings = true; v.M.HasUpdate = true; });
         Shot("tr-perf-1x", "tr", MainView.Compact, v => v.S.ShowPerformance = true);
         Shot("tr-off", "tr", MainView.Compact, v => { v.S.Enabled = false; v.M.Key = "off"; v.M.Title = "Kapalı"; v.M.Sub = "Discord'a sessizlik gidiyor"; });
         Shot("tr-worst", "tr", 1.25f, v => { v.S.ShowPerformance = v.S.ShowLevels = true; v.M.HasUpdate = true; v.M.SubClickable = true; v.M.Key = "wait"; v.M.Title = "Bir eksik var"; v.M.Sub = "Discord girişi: Discord'un mikrofonu CABLE Output değil, bu yüzden sesin gitmiyor"; });

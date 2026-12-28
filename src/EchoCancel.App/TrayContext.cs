@@ -9,7 +9,6 @@ internal sealed class TrayContext : ApplicationContext
     private readonly NotifyIcon _tray;
     private ContextMenuStrip _menu;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 400 };
-    private readonly System.Windows.Forms.Timer _updateTimer = new();
     private UpdateInfo? _update;
     private bool _updating;
     private MainForm _main;
@@ -31,21 +30,9 @@ internal sealed class TrayContext : ApplicationContext
 
         _tray = new NotifyIcon { Icon = Icons.Tray("off"), Text = "EchoCancel", Visible = true, ContextMenuStrip = _menu };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowMain(); };
-        _tray.BalloonTipClicked += (_, _) => { if (_update != null) StartUpdate(); };
 
         _timer.Tick += (_, _) => UpdateIcon();
         _timer.Start();
-
-        // Güncelleme denetimi haftada bir: son denetimden 7 gün geçtiyse (açılıştan 20 sn sonra, sonra saatte bir bakılır).
-        _updateTimer.Interval = 20_000;
-        _updateTimer.Tick += (_, _) =>
-        {
-            _updateTimer.Interval = 3600 * 1000;
-            var last = _settings.LastUpdateCheckUtc;
-            if (_settings.AutoUpdateCheck && (last == null || DateTime.UtcNow - last.Value >= TimeSpan.FromDays(7) || last.Value > DateTime.UtcNow.AddDays(1)))
-                _ = CheckUpdatesAsync(manual: false);
-        };
-        _updateTimer.Start();
 
         // Masaüstü kısayoluna yeniden tıklanınca (ikinci kopya) pencereyi öne getir.
         _showWait = ThreadPool.RegisterWaitForSingleObject(showEvent, (_, _) =>
@@ -71,7 +58,7 @@ internal sealed class TrayContext : ApplicationContext
         var m = new MainForm(_settings, _engine, OpenSetup, ExitThread, SetLanguage, tab);
         _ = m.Handle; // pencere tutamacını şimdi oluştur: ilk açılış beklemesin
         m.SetWarning(_warning);
-        m.CheckForUpdates = () => _ = CheckUpdatesAsync(manual: true);
+        m.CheckForUpdates = () => _ = CheckUpdatesAsync();
         m.StartUpdate = StartUpdate;
         m.SetUpdate(_update);
         return m;
@@ -151,30 +138,25 @@ internal sealed class TrayContext : ApplicationContext
         _setup.RunChecks();
     }
 
-    private async Task CheckUpdatesAsync(bool manual)
+    /// <summary>Zamanlama yok: Ayarlar açılınca ya da düğmeye basılınca denetlenir.</summary>
+    private async Task CheckUpdatesAsync()
     {
         if (_updating) return;
         UpdateInfo? u = null; string? result = null;
         try
         {
             u = await Updater.CheckAsync();
-            _settings.LastUpdateCheckUtc = DateTime.UtcNow; _settings.Save();
             if (u == null) result = L.T($"Güncel (v{Updater.Current})", $"Up to date (v{Updater.Current})");
             Log.Write(u == null ? $"Update check: up to date ({Updater.Current})." : $"Update check: {u.Version} available.");
         }
         catch (Exception ex)
         {
             Log.Write("Update check failed: " + ex.Message);
+            u = _update; // bağlantı yoksa daha önce bulunan sürümü unutma
             result = L.T("Denetlenemedi (internet?)", "Check failed (internet?)");
         }
         _update = u;
-        _main.SetUpdate(u, manual ? result : null);
-        if (u != null && _settings.NotifiedVersion != u.Version.ToString())
-        {
-            _settings.NotifiedVersion = u.Version.ToString(); _settings.Save();
-            _tray.ShowBalloonTip(10000, L.T($"EchoCancel v{u.Version} hazır", $"EchoCancel v{u.Version} is available"),
-                L.T("Güncellemek için tıkla. Uygulama kendini kapatıp yeni sürümle yeniden açılır.", "Click to update. The app closes and reopens on the new version."), ToolTipIcon.Info);
-        }
+        _main.SetUpdate(u, result);
     }
 
     private async void StartUpdate()
@@ -230,7 +212,6 @@ internal sealed class TrayContext : ApplicationContext
         if (disposing)
         {
             _timer.Dispose(); _tray.Dispose(); _menu.Dispose(); _setup?.Dispose(); _main.Dispose(); _ui.Dispose();
-            _updateTimer.Dispose();
         }
         base.Dispose(disposing);
     }

@@ -20,8 +20,6 @@ public sealed class AppSettings
     /// <summary>GitHub'da yeni sürüm çıkınca haber ver.</summary>
     public bool AutoUpdateCheck { get; set; } = true;
     /// <summary>Hakkında bildirim gösterilmiş son sürüm (aynı sürüm için tekrar balon çıkmasın).</summary>
-    public string? NotifiedVersion { get; set; }
-    public DateTime? LastUpdateCheckUtc { get; set; }
     /// <summary>Gelişmiş: ana ekranda işlemci, RAM ve gecikme.</summary>
     public bool ShowPerformance { get; set; }
     /// <summary>Gelişmiş: ana ekranda ses seviyeleri.</summary>

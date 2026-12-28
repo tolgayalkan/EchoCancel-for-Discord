@@ -61,7 +61,7 @@ EchoCancel also works with Zoom, Teams, OBS and in-game chat: choose **CABLE Out
 
 ## Updates
 
-EchoCancel looks for a new version once a week and tells you when there is one. One click downloads it, checks its SHA-256, installs it and reopens the app. Your settings are kept, and Windows asks for permission once.
+EchoCancel looks for a new version when you open **Settings**. If there is one, an **Update** button appears at the top. One click downloads it, checks its SHA-256, installs it and reopens the app. Your settings are kept, and Windows asks for permission once.
 
 It only reads the public release information on GitHub. You can turn this off in **Settings → Check for updates**.
 
@@ -72,7 +72,8 @@ It only reads the public release information on GitHub. You can turn this off in
 
 | Version | Changes |
 |---|---|
-| **0.5.1** | Smaller window, about 45 % less screen area. New tray icon that is readable at any size. |
+| **0.5.2** | Looks for updates when you open **Settings**, instead of once a week. The result is shown at the top. |
+| 0.5.1 | Smaller window, about 45 % less screen area. New tray icon that is readable at any size. |
 | 0.5.0 | New interface with a status ring. Optional CPU, RAM, delay and level meters under **Advanced**. |
 | 0.4.2 | Sharper fox icon. |
 | 0.4.1 | Status badge on the taskbar button. Update check once a week. |
@@ -130,7 +131,7 @@ You need the .NET 10 SDK, and NSIS 3 for the installer.
 dotnet publish src\EchoCancel.App -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:DebugType=none -o dist\pub
 copy LICENSE dist\pub\LICENSE.txt
 copy THIRD-PARTY-NOTICES.txt dist\pub\
-makensis -INPUTCHARSET UTF8 -DPAYLOAD=dist\pub -DVERSION=0.5.1 -DOUTFILE=dist\EchoCancel-Setup-0.5.1.exe installer\EchoCancel.nsi
+makensis -INPUTCHARSET UTF8 -DPAYLOAD=dist\pub -DVERSION=0.5.2 -DOUTFILE=dist\EchoCancel-Setup-0.5.2.exe installer\EchoCancel.nsi
 ```
 
 | Folder | Contents |
