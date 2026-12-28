@@ -65,7 +65,7 @@ It lives in the tray next to the clock. The icon colour shows the state: **grey*
    * **Input Device:** `CABLE Output (VB-Audio Virtual Cable)`
    * **Output Device:** your speakers (same as in EchoCancel)
    * **Echo Cancellation:** off · **Input Sensitivity:** turn off automatic, slide almost all the way left
-3. Click the microphone icon next to the clock to open EchoCancel. Done.
+3. Click the fox icon next to the clock (orange = ready, green = you are talking) to open EchoCancel. Done.
 
 > **Windows SmartScreen** may say “Windows protected your PC” because the installer is not code-signed. Click **More info → Run anyway**. The full source code is in this repository.
 
@@ -91,6 +91,8 @@ It works the same way for Zoom, Teams, OBS, games etc. — just pick **CABLE Out
 | **Noise** | WebRTC noise suppression level. |
 | **Word onset** | Look-ahead so the first syllable isn't cut. Adds that much delay. |
 | **Learn echo on start** | Keeps the output muted for ~2–3 s at start while the echo canceller adapts, so nothing leaks. |
+| **Screen-share protection** | On by default. Writes to the cable in WASAPI *exclusive* mode, so when you share your **whole screen** in Discord your own (processed) voice doesn't also end up in the stream audio. Turn off only if another app must use CABLE Input at the same time. |
+| **Check for updates** | Checks GitHub for a new release every few hours. When one is out, a notification appears; one click downloads it, verifies its SHA-256, installs silently and reopens the app. |
 | **Setup check** | Shows what's missing (VB-CABLE, wrong default devices, Discord input) and fixes it with one click. |
 
 ## Testing it yourself
@@ -100,7 +102,8 @@ It works the same way for Zoom, Teams, OBS, games etc. — just pick **CABLE Out
 | Only you talk | Count 1–20 with pauses | Natural voice, first words intact, silence between |
 | Only speakers play | Play a talking video / game for a minute, stay silent | Your friends hear nothing (after the first ~2 s) |
 | Both at once | Talk while a video plays | You are heard; the video is gone or very faint |
-| Device change | Unplug/replug the mic, switch speakers ↔ headphones | Icon turns orange, Discord gets silence, recovers in 1–3 s |
+| Full-screen share | Share your whole screen in Discord, talk | Viewers hear you once (from the mic), not twice |
+| Device change | Unplug/replug the mic, switch speakers ↔ headphones | Icon turns amber, Discord gets silence, recovers in 1–3 s |
 
 Record **CABLE Output** in Audacity / Windows Sound Recorder, or ask a friend in a voice channel.
 
@@ -124,7 +127,7 @@ Requirements: .NET 10 SDK, and NSIS 3 for the installer.
 ```powershell
 dotnet publish src\EchoCancel.App -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:DebugType=none -o dist\pub
 copy LICENSE dist\pub\LICENSE.txt & copy THIRD-PARTY-NOTICES.txt dist\pub\
-makensis -INPUTCHARSET UTF8 -DPAYLOAD=dist\pub -DVERSION=0.3.0 -DOUTFILE=dist\EchoCancel-Setup-0.3.0.exe installer\EchoCancel.nsi
+makensis -INPUTCHARSET UTF8 -DPAYLOAD=dist\pub -DVERSION=0.4.0 -DOUTFILE=dist\EchoCancel-Setup-0.4.0.exe installer\EchoCancel.nsi
 ```
 
 | Folder | Contents |
@@ -156,11 +159,14 @@ Kulaklık yerine hoparlör kullanıyorsan, hoparlörden çıkan her şey mikrofo
 * 🛡️ Bir şey durursa Discord'a ham mikrofon sesi değil, sessizlik gider
 * ⚡ ~%0,5 CPU, ~25 MB RAM, ekran kartı gerekmez; her şey bilgisayarında çalışır, hiçbir yere ses gönderilmez
 * 🌐 Türkçe ve İngilizce arayüz
+* 🖥️ Discord'da tüm ekranı paylaşınca sesin yayına ikinci kez gitmez (Ayarlar → Ekran paylaşımı koruması)
+* ⬆️ Otomatik güncelleme: yeni sürüm çıkınca bildirim gelir, tek tıkla kurulur ve uygulama yeniden açılır
+* 🦊 Tepsi simgesi hazırken turuncu, konuşurken yeşil
 
 **Kurulum:**
 1. [Releases](../../releases/latest) sayfasından **`EchoCancel-Setup-x.y.z.exe`** dosyasını indir, çalıştır: **Evet → Kur → Son**. VB-CABLE yoksa kurulum onu kendisi indirip kurar. Windows sürücü onayı sorarsa **Yükle**'ye bas.
 2. Discord → Kullanıcı Ayarları → Ses ve Görüntü: **Giriş Aygıtı = CABLE Output**, **Yankı Engelleme = kapalı**.
-3. Saatin yanındaki mikrofon simgesine tıkla. Arayüz Windows diline göre Türkçe ya da İngilizce açılır; Ayarlar sekmesinden değiştirebilirsin.
+3. Saatin yanındaki tilki simgesine tıkla. Arayüz Windows diline göre Türkçe ya da İngilizce açılır; Ayarlar sekmesinden değiştirebilirsin.
 
 SmartScreen "Windows bilgisayarınızı korudu" derse: **Ek bilgi → Yine de çalıştır** (kurulum dosyası imzasız; kaynak kodun tamamı bu depoda).
 
