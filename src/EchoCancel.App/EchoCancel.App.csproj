@@ -10,7 +10,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>EchoCancel</AssemblyName>
     <RootNamespace>EchoCancel.App</RootNamespace>
-    <Version>0.4.2</Version>
+    <Version>0.5.0</Version>
     <Product>EchoCancel</Product>
     <Description>Stops speaker audio from leaking into your Discord microphone</Description>
     <Copyright>MIT License</Copyright>
@@ -28,6 +28,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <EmbeddedResource Include="Assets\*.ttf" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\*.ico" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="..\EchoCancel.Core\EchoCancel.Core.csproj" />
   </ItemGroup>

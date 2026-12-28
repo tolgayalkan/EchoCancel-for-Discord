@@ -14,6 +14,8 @@ internal static class Program
         if (args.Contains("--save-defaults")) { DefaultDevices.Save(); return 0; }
         if (args.Contains("--fix-defaults")) { DefaultDevices.FixVirtualDefaults(); return 0; }
 
+        if (args.Length > 1 && args[0] == "--ui-shots") return UiShots.Run(args[1]);
+
         bool tray = args.Contains("--tray");
         using var mutex = new Mutex(true, @"Local\EchoCancel.SingleInstance", out bool first);
         if (!first)

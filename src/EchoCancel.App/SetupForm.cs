@@ -37,6 +37,12 @@ internal sealed class SetupForm : Form
 
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkWindow(this); }
 
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == 0x51) { DefWndProc(ref m); return; } // WM_INPUTLANGCHANGE: WinForms, kültürsüz (invariant) modda klavye dili değişince hata veriyor
+        base.WndProc(ref m);
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }

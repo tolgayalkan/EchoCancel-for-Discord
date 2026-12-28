@@ -22,6 +22,10 @@ public sealed class AppSettings
     /// <summary>Hakkında bildirim gösterilmiş son sürüm (aynı sürüm için tekrar balon çıkmasın).</summary>
     public string? NotifiedVersion { get; set; }
     public DateTime? LastUpdateCheckUtc { get; set; }
+    /// <summary>Gelişmiş: ana ekranda işlemci, RAM ve gecikme.</summary>
+    public bool ShowPerformance { get; set; }
+    /// <summary>Gelişmiş: ana ekranda ses seviyeleri.</summary>
+    public bool ShowLevels { get; set; }
     /// <summary>null = Windows varsayılan aygıtını izle.</summary>
     public string? MicId { get; set; }
     public string? SpeakerId { get; set; }
