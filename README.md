@@ -87,7 +87,8 @@ Nothing is sent anywhere: the app only reads the public release information from
 
 | Version | Date | Changes |
 |---|---|---|
-| **0.4.1** | Dec 2026 | 🦊 **New icon:** a fox made of sound bars (orange = ready, green = talking). A status badge on the taskbar button, also when the app is pinned. Fixed Windows showing the old icon after updating. Update check is now **once a week**. |
+| **0.4.2** | Dec 2026 | 🦊 Refined fox icon (sharper at small sizes in the tray and taskbar). |
+| 0.4.1 | Dec 2026 | 🦊 **New icon:** a fox made of sound bars (orange = ready, green = talking). A status badge on the taskbar button, also when the app is pinned. Fixed Windows showing the old icon after updating. Update check is now **once a week**. |
 | 0.4.0 | Dec 2026 | 🖥️ **Full-screen share fix:** when you shared your whole screen in Discord, your voice went out twice (mic + stream audio). EchoCancel now writes to the cable in WASAPI exclusive mode, which Discord's screen-audio capture can't pick up (measured: −15 dB leak → none). Toggle: *Settings → Screen-share protection*. <br>⬆️ **Automatic updates** with one click. <br>🦊 **New fox icon**: tray & taskbar turn orange when ready, green while you talk. |
 | 0.3.0 | Nov 2026 | English / Türkçe interface, General & Settings tabs, Uninstall button, renamed from YankıKes to EchoCancel, first public release. |
 
@@ -212,7 +213,8 @@ Hiçbir yere bilgi gönderilmez; uygulama yalnızca GitHub'daki herkese açık s
 
 | Sürüm | Tarih | Değişiklikler |
 |---|---|---|
-| **0.4.1** | Aralık 2026 | 🦊 **Yeni simge:** ses çubuklarından tilki (turuncu = hazır, yeşil = konuşuyor). Görev çubuğu düğmesinde durum rozeti, uygulama sabitlenmiş olsa da görünür. Güncellemeden sonra Windows'un eski simgeyi göstermesi düzeltildi. Güncelleme denetimi artık **haftada bir**. |
+| **0.4.2** | Aralık 2026 | 🦊 Tilki simgesi yenilendi (tepside ve görev çubuğunda küçük boyutta daha net). |
+| 0.4.1 | Aralık 2026 | 🦊 **Yeni simge:** ses çubuklarından tilki (turuncu = hazır, yeşil = konuşuyor). Görev çubuğu düğmesinde durum rozeti, uygulama sabitlenmiş olsa da görünür. Güncellemeden sonra Windows'un eski simgeyi göstermesi düzeltildi. Güncelleme denetimi artık **haftada bir**. |
 | 0.4.0 | Aralık 2026 | 🖥️ **Tüm ekran paylaşımı düzeltmesi:** Discord'da tüm ekranı paylaşınca sesin iki kez gidiyordu (mikrofon + yayın sesi). EchoCancel artık kabloya özel (exclusive) modda yazıyor, Discord'un ekran sesi bunu yakalayamıyor (ölçüm: −15 dB sızıntı → yok). Ayar: *Ayarlar → Ekran paylaşımı koruması*. <br>⬆️ Tek tıkla **otomatik güncelleme**. <br>🦊 **Yeni tilki simgesi**: tepsi ve görev çubuğunda hazırken turuncu, konuşurken yeşil. |
 | 0.3.0 | Kasım 2026 | Türkçe / İngilizce arayüz, Genel ve Ayarlar sekmeleri, Kaldır düğmesi, YankıKes adı EchoCancel oldu, ilk herkese açık sürüm. |
 
