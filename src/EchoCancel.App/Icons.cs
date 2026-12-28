@@ -12,7 +12,7 @@ internal static class Icons
         lock (Cache)
         {
             if (Cache.TryGetValue(key, out var ic)) return ic;
-            string name = key == "app" ? "app.ico" : $"tray-{key}.ico";
+            string name = key == "app" ? "app.ico" : key.StartsWith("sys-") ? key + ".ico" : $"tray-{key}.ico";
             using var s = typeof(Icons).Assembly.GetManifestResourceStream(name) ?? throw new InvalidOperationException(name);
             ic = new Icon(s);
             Cache[key] = ic;
@@ -20,14 +20,17 @@ internal static class Icons
         }
     }
 
-    /// <summary>Tepsi için sistemin küçük simge boyutunda (DPI'ya göre 16/20/24/32) seçilmiş simge.</summary>
+    /// <summary>
+    /// Tepsi simgesi: durum renginde dolu daire içinde sade tilki (tools/draw_tray_icons.py). Çubuklu tilki 16 pikselde okunmadığı için ayrıdır.
+    /// Sistemin küçük simge boyutunda (DPI'ya göre 16/20/24/32) seçilir.
+    /// </summary>
     public static Icon Tray(string key)
     {
         string k = "tray:" + key;
         lock (Cache)
         {
             if (Cache.TryGetValue(k, out var ic)) return ic;
-            ic = new Icon(Get(key), SystemInformation.SmallIconSize);
+            ic = new Icon(Get("sys-" + key), SystemInformation.SmallIconSize);
             Cache[k] = ic;
             return ic;
         }
