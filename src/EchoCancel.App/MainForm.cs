@@ -10,14 +10,15 @@ internal sealed class Header : Smooth
     public string Status { get; private set; } = "";
     public Color StatusColor { get; private set; } = Theme.Dim;
     public bool Clickable { get; private set; }
+    public string IconKey { get; private set; } = "off";
     public event Action? Clicked;
 
     public Header() { BackColor = Theme.Bg; Height = 48; }
 
-    public void Set(string status, Color c, bool clickable)
+    public void Set(string status, Color c, bool clickable, string iconKey)
     {
-        if (status == Status && c == StatusColor && clickable == Clickable) return;
-        Status = status; StatusColor = c; Clickable = clickable;
+        if (status == Status && c == StatusColor && clickable == Clickable && iconKey == IconKey) return;
+        Status = status; StatusColor = c; Clickable = clickable; IconKey = iconKey;
         Cursor = clickable ? Cursors.Hand : Cursors.Default;
         Invalidate();
     }
@@ -26,14 +27,11 @@ internal sealed class Header : Smooth
     {
         var g = e.Graphics; Prep(g); g.Clear(BackColor);
         float s = DeviceDpi / 96f, d = 38 * s, y0 = (Height - d) / 2;
-        Theme.Fill(g, new RectangleF(0, y0, d, d), d / 2, Theme.Mix(Theme.Card, StatusColor, 0.35f));
-        using (var pen = new Pen(Color.White, 2f * s) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
-        {
-            float cx = d / 2, cy = y0 + d / 2;
-            Theme.Fill(g, new RectangleF(cx - 4 * s, cy - 10 * s, 8 * s, 13 * s), 4 * s, Color.White);
-            g.DrawArc(pen, cx - 8 * s, cy - 7 * s, 16 * s, 14 * s, 15, 150);
-            g.DrawLine(pen, cx, cy + 7 * s, cx, cy + 10 * s);
-        }
+        Theme.Fill(g, new RectangleF(0, y0, d, d), d * 0.28f, Theme.Mix(Theme.Card, StatusColor, 0.18f));
+        int isz = (int)(d - 6 * s);
+        var img = Icons.Image(IconKey, isz <= 32 ? 32 : isz <= 48 ? 48 : 64);
+        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        g.DrawImage(img, new RectangleF(3 * s, y0 + 3 * s, isz, isz));
         int x = (int)(d + 12 * s);
         DrawText(g, "EchoCancel", Theme.Title, new Rectangle(x, 0, Width - x, Height / 2 + (int)(2 * s)), Theme.Text, TextFormatFlags.Bottom);
         Color sc = Theme.Mix(StatusColor, Color.White, _hover && Clickable ? 0.5f : 0.25f);
@@ -48,12 +46,16 @@ internal sealed class Header : Smooth
 
 internal sealed class MainForm : Form
 {
-    private const int W = 372, Pad = 12, Inner = 12, ContentH = 412;
+    private const int W = 372, Pad = 12, Inner = 12, ContentH = 500;
 
     private readonly AppSettings _s;
     private readonly AudioEngine _e;
     private readonly Action _openSetup, _exit;
     private readonly Action<string> _setLanguage;
+    /// <summary>Elle denetim ve "Güncelle" düğmesi için TrayContext'in verdiği işlemler.</summary>
+    public Action? CheckForUpdates, StartUpdate;
+    private UpdateInfo? _update;
+    private string _iconKey = "off";
 
     private readonly Header _header = new();
     private readonly ToggleRow _power = new() { Text = "" };
@@ -80,6 +82,10 @@ internal sealed class MainForm : Form
     private readonly CardPanel _cApp = new() { Caption = L.T("Uygulama", "App") + " · v" + Application.ProductVersion.Split('+')[0] };
     private readonly HintLabel _lLang = new() { Text = L.T("Dil", "Language") };
     private readonly Segmented _sLang = new() { Items = ["Türkçe", "English"] };
+    private readonly ToggleRow _tUpdate = new() { Text = L.T("Güncellemeleri denetle", "Check for updates"), Hint = L.T("Yeni sürüm çıkınca haber verir; tek tıkla kurar", "Tells you when a new version is out; installs with one click") };
+    private readonly ToggleRow _tExclusive = new() { Text = L.T("Ekran paylaşımı koruması", "Screen-share protection"), Hint = "" };
+    private readonly FlatButton _bCheck = new() { Text = L.T("Güncellemeleri denetle", "Check for updates") };
+    private readonly FlatButton _bUpdate = new() { Primary = true, Visible = false };
     private readonly ToggleRow _tAutostart = new() { Text = L.T("Windows ile başlat", "Start with Windows"), Hint = L.T("Oturum açınca tepside sessizce başlar", "Starts quietly in the tray when you sign in") };
     private readonly CardPanel _cProc = new() { Caption = L.T("Ses işleme", "Processing") };
     private readonly HintLabel _lNs = new() { Text = L.T("Gürültü", "Noise") }, _lLook = new() { Text = L.T("Kelime başı", "Word onset") };
@@ -90,7 +96,7 @@ internal sealed class MainForm : Form
     private readonly ToggleRow _tWarm = new() { Text = L.T("Açılışta yankıyı öğren", "Learn echo on start"), Hint = L.T("İlk 2–3 sn sessiz kalır; o arada hoparlör sızmaz", "Stays silent for the first 2–3 s so speakers can't leak") };
     private readonly FlatButton _bSetup = new() { Text = L.T("Kurulum kontrolü", "Setup check") };
     private readonly FlatButton _bLog = new() { Text = L.T("Günlük klasörü", "Log folder") };
-    private readonly FlatButton _bUninstall = new() { Text = L.T("EchoCancel'i kaldır", "Uninstall EchoCancel"), Danger = true };
+    private readonly FlatButton _bUninstall = new() { Text = L.T("Kaldır", "Uninstall"), Danger = true };
 
     // Alt satır
     private readonly HintLabel _stats = new() { BackColor = Theme.Bg, Color = Theme.Dim, Center = true };
@@ -126,19 +132,19 @@ internal sealed class MainForm : Form
         KeyPreview = true;
         BackColor = Theme.Bg; ForeColor = Theme.Text; Font = Theme.Base;
         Text = "EchoCancel";
-        try { Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!); } catch { }
+        Icon = Icons.Get("off");
         DoubleBuffered = true;
 
         _tabs.Items = [L.T("Genel", "General"), L.T("Ayarlar", "Settings")];
         _tabs.Selected = tab;
-        Controls.AddRange([_header, _power, _tabs, _pGeneral, _pSettings, _stats, _bExit]);
+        Controls.AddRange([_header, _power, _tabs, _pGeneral, _pSettings, _stats, _bUpdate, _bExit]);
         _pGeneral.Controls.AddRange([_cLevels, _cDevices, _cSuppress]);
         _cLevels.Controls.AddRange([_mMic, _mSpk, _mOut]);
         _cDevices.Controls.AddRange([_pMic, _pSpk, _pOut]);
         _cSuppress.Controls.AddRange([_lGuard, _sGuard, _lGate, _sGate, _hSuppress]);
-        _pSettings.Controls.AddRange([_cApp, _cProc, _bSetup, _bLog, _bUninstall]);
-        _cApp.Controls.AddRange([_lLang, _sLang, _tAutostart]);
-        _cProc.Controls.AddRange([_lNs, _sNs, _lLook, _sLook, _hProc, _tAgc, _tWarm]);
+        _pSettings.Controls.AddRange([_cApp, _cProc, _bSetup, _bCheck, _bLog, _bUninstall]);
+        _cApp.Controls.AddRange([_lLang, _sLang, _tAutostart, _tUpdate]);
+        _cProc.Controls.AddRange([_lNs, _sNs, _lLook, _sLook, _hProc, _tAgc, _tWarm, _tExclusive]);
         foreach (var l in new[] { _lGuard, _lGate, _lNs, _lLook, _lLang }) { l.Color = Theme.Sub; l.Font = Theme.Base; l.Center = true; }
 
         LoadValues();
@@ -186,20 +192,24 @@ internal sealed class MainForm : Form
         // Ayarlar
         _lLang.SetBounds(ix, S(28), lw, S(32)); _sLang.SetBounds(ix + lw, S(28), cw - lw, S(32));
         _tAutostart.SetBounds(ix, S(66), cw, S(36));
-        _cApp.SetBounds(0, 0, w, S(110));
+        _tUpdate.SetBounds(ix, S(104), cw, S(36));
+        _cApp.SetBounds(0, 0, w, S(148));
         _lNs.SetBounds(ix, S(28), lw, S(32)); _sNs.SetBounds(ix + lw, S(28), cw - lw, S(32));
         _lLook.SetBounds(ix, S(66), lw, S(32)); _sLook.SetBounds(ix + lw, S(66), cw - lw, S(32));
         _hProc.SetBounds(ix, S(102), cw, S(18));
         _tAgc.SetBounds(ix, S(124), cw, S(36));
         _tWarm.SetBounds(ix, S(162), cw, S(36));
-        _cProc.SetBounds(0, S(118), w, S(206));
+        _tExclusive.SetBounds(ix, S(200), cw, S(36));
+        _cProc.SetBounds(0, S(156), w, S(244));
         int half = (w - S(8)) / 2;
-        _bSetup.SetBounds(0, S(332), half, S(32));
-        _bLog.SetBounds(half + S(8), S(332), w - half - S(8), S(32));
-        _bUninstall.SetBounds(0, S(372), w, S(32));
+        _bSetup.SetBounds(0, S(408), half, S(32));
+        _bCheck.SetBounds(half + S(8), S(408), w - half - S(8), S(32));
+        _bLog.SetBounds(0, S(448), half, S(32));
+        _bUninstall.SetBounds(half + S(8), S(448), w - half - S(8), S(32));
 
         y += S(ContentH + 10);
         _stats.SetBounds(x + S(2), y, w - S(96), S(30));
+        _bUpdate.SetBounds(x, y, w - S(96), S(30));
         _bExit.SetBounds(x + w - S(88), y, S(88), S(30));
         y += S(30) + S(Pad);
         ClientSize = new Size(S(W), y);
@@ -229,6 +239,8 @@ internal sealed class MainForm : Form
         _sLang.Selected = L.En ? 1 : 0;
         _tAgc.Checked = _s.AutoGain;
         _tWarm.Checked = _s.WarmupMute;
+        _tUpdate.Checked = _s.AutoUpdateCheck;
+        _tExclusive.Checked = _s.ExclusiveOutput;
         try { _tAutostart.Checked = Autostart.IsEnabled(); } catch { }
         _bUninstall.Visible = File.Exists(UninstallerPath);
         UpdateHints();
@@ -268,6 +280,10 @@ internal sealed class MainForm : Form
         _tAgc.Toggled += on => { _s.AutoGain = on; Rebuild(); };
         _tWarm.Toggled += on => { _s.WarmupMute = on; Live(); };
         _sLang.Picked += i => BeginInvoke(() => _setLanguage(i == 1 ? "en" : "tr"));
+        _tUpdate.Toggled += on => { _s.AutoUpdateCheck = on; _s.Save(); if (on) CheckForUpdates?.Invoke(); };
+        _tExclusive.Toggled += on => { _s.ExclusiveOutput = on; _s.Save(); _e.Restart(); };
+        _bCheck.Pressed += () => { _bCheck.Enabled = false; _bCheck.Text = L.T("Denetleniyor…", "Checking…"); CheckForUpdates?.Invoke(); };
+        _bUpdate.Pressed += () => StartUpdate?.Invoke();
         _tAutostart.Toggled += on =>
         {
             try { Autostart.Set(on); }
@@ -398,10 +414,47 @@ internal sealed class MainForm : Form
             _ when _warning != null => (_warning, Theme.Amber),
             _ when snap.WarmingUp && snap.RenderActive => (L.T("Yankı öğreniliyor — sessiz", "Learning echo — muted"), Theme.Amber),
             _ when snap.GateOpen => (L.T("Sesin gidiyor", "You're on air"), Theme.Green),
-            _ => (L.T("Hazır — sen konuşunca açılır", "Ready — opens when you speak"), Theme.Accent),
+            _ => (L.T("Hazır — sen konuşunca açılır", "Ready — opens when you speak"), Theme.Orange),
         };
         bool clickable = _warning != null || _e.State == EngineState.Waiting;
-        _header.Set(text, c, clickable);
+        string key = IconKeyFor(_e);
+        _header.Set(text, c, clickable, key);
+        if (key != _iconKey) { _iconKey = key; Icon = Icons.Get(key); } // görev çubuğu simgesi de duruma göre renk değiştirir
+        UpdateExclusiveHint();
+    }
+
+    /// <summary>off (gri) · wait (sarı) · idle (turuncu) · talk (yeşil). Tepsi ve görev çubuğu aynı kuralı kullanır.</summary>
+    public static string IconKeyFor(AudioEngine e) => e.State switch
+    {
+        EngineState.Off => "off",
+        EngineState.Running => e.Snapshot().GateOpen ? "talk" : "idle",
+        _ => "wait",
+    };
+
+    private void UpdateExclusiveHint()
+    {
+        string h = !_s.ExclusiveOutput
+            ? L.T("Kapalı: tam ekran paylaşınca sesin yayına da gidebilir", "Off: your voice may also go into full-screen share audio")
+            : _e.OutputExclusive ? L.T("Açık: tam ekran paylaşımında sesin yayına ikinci kez gitmez", "On: your voice won't leak into full-screen share audio")
+            : _e.OutputShared ? L.T("Kablo özel modu kabul etmedi; koruma çalışmıyor", "The cable refused exclusive mode; protection inactive")
+            : L.T("Tam ekran paylaşımında sesinin yayına sızmasını önler", "Stops your voice leaking into full-screen share audio");
+        if (_tExclusive.Hint != h) { _tExclusive.Hint = h; _tExclusive.Invalidate(); }
+    }
+
+    /// <summary>Yeni sürüm bulundu (null: yok). Alt satırda "Güncelle" düğmesi çıkar.</summary>
+    public void SetUpdate(UpdateInfo? u, string? checkResult = null)
+    {
+        _update = u;
+        _bCheck.Enabled = true;
+        _bCheck.Text = checkResult ?? L.T("Güncellemeleri denetle", "Check for updates");
+        if (u != null) { _bUpdate.Text = L.T($"⬆  v{u.Version} hazır — Güncelle", $"⬆  v{u.Version} available — Update"); _bUpdate.Enabled = true; }
+        _bUpdate.Visible = u != null;
+        _stats.Visible = u == null;
+    }
+
+    public void SetUpdateProgress(string text, bool busy)
+    {
+        _bUpdate.Text = text; _bUpdate.Enabled = !busy; _bUpdate.Invalidate();
     }
 
     private void RefreshStats()

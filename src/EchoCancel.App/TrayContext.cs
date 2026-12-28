@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Drawing.Drawing2D;
 
 namespace EchoCancel.App;
 
@@ -10,7 +9,9 @@ internal sealed class TrayContext : ApplicationContext
     private readonly NotifyIcon _tray;
     private ContextMenuStrip _menu;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 400 };
-    private readonly Dictionary<string, Icon> _icons = new();
+    private readonly System.Windows.Forms.Timer _updateTimer = new();
+    private UpdateInfo? _update;
+    private bool _updating;
     private MainForm _main;
     private SetupForm? _setup;
     private string _iconKey = "";
@@ -23,20 +24,22 @@ internal sealed class TrayContext : ApplicationContext
     {
         _settings = settings;
         _ = _ui.Handle; // arayüz iş parçacığına geri çağrı için
-        _icons["off"] = MakeIcon(Color.FromArgb(120, 120, 128));
-        _icons["wait"] = MakeIcon(Theme.Amber);
-        _icons["idle"] = MakeIcon(Theme.Accent);
-        _icons["talk"] = MakeIcon(Theme.Green);
 
         _engine = new AudioEngine(_settings);
         _main = CreateMain(0);
         _menu = BuildMenu();
 
-        _tray = new NotifyIcon { Icon = _icons["off"], Text = "EchoCancel", Visible = true, ContextMenuStrip = _menu };
+        _tray = new NotifyIcon { Icon = Icons.Tray("off"), Text = "EchoCancel", Visible = true, ContextMenuStrip = _menu };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowMain(); };
+        _tray.BalloonTipClicked += (_, _) => { if (_update != null) StartUpdate(); };
 
         _timer.Tick += (_, _) => UpdateIcon();
         _timer.Start();
+
+        // Güncelleme denetimi: açılıştan 20 sn sonra, sonra 6 saatte bir.
+        _updateTimer.Interval = 20_000;
+        _updateTimer.Tick += (_, _) => { _updateTimer.Interval = 6 * 3600 * 1000; if (_settings.AutoUpdateCheck) _ = CheckUpdatesAsync(manual: false); };
+        _updateTimer.Start();
 
         // Masaüstü kısayoluna yeniden tıklanınca (ikinci kopya) pencereyi öne getir.
         _showWait = ThreadPool.RegisterWaitForSingleObject(showEvent, (_, _) =>
@@ -62,6 +65,9 @@ internal sealed class TrayContext : ApplicationContext
         var m = new MainForm(_settings, _engine, OpenSetup, ExitThread, SetLanguage, tab);
         _ = m.Handle; // pencere tutamacını şimdi oluştur: ilk açılış beklemesin
         m.SetWarning(_warning);
+        m.CheckForUpdates = () => _ = CheckUpdatesAsync(manual: true);
+        m.StartUpdate = StartUpdate;
+        m.SetUpdate(_update);
         return m;
     }
 
@@ -72,10 +78,17 @@ internal sealed class TrayContext : ApplicationContext
         open.Click += (_, _) => ShowMain();
         var enabled = new ToolStripMenuItem(L.T("Etkin", "Enabled"));
         enabled.Click += (_, _) => { _settings.Enabled = !_settings.Enabled; _settings.Save(); _engine.SetEnabled(_settings.Enabled); };
+        var update = new ToolStripMenuItem("") { Visible = false, Font = Theme.Bold };
+        update.Click += (_, _) => StartUpdate();
         var setup = new ToolStripMenuItem(L.T("Kurulum kontrolü", "Setup check")); setup.Click += (_, _) => OpenSetup();
         var exit = new ToolStripMenuItem(L.T("Çıkış", "Quit")); exit.Click += (_, _) => ExitThread();
-        menu.Items.AddRange([open, enabled, new ToolStripSeparator(), setup, new ToolStripSeparator(), exit]);
-        menu.Opening += (_, _) => enabled.Checked = _settings.Enabled;
+        menu.Items.AddRange([open, enabled, update, new ToolStripSeparator(), setup, new ToolStripSeparator(), exit]);
+        menu.Opening += (_, _) =>
+        {
+            enabled.Checked = _settings.Enabled;
+            update.Visible = _update != null && !_updating;
+            if (_update != null) update.Text = L.T($"⬆ v{_update.Version} sürümüne güncelle", $"⬆ Update to v{_update.Version}");
+        };
         return menu;
     }
 
@@ -132,40 +145,65 @@ internal sealed class TrayContext : ApplicationContext
         _setup.RunChecks();
     }
 
-    private static Icon MakeIcon(Color fill)
+    private async Task CheckUpdatesAsync(bool manual)
     {
-        using var bmp = new Bitmap(32, 32);
-        using (var g = Graphics.FromImage(bmp))
+        if (_updating) return;
+        UpdateInfo? u = null; string? result = null;
+        try
         {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.Transparent);
-            using var b = new SolidBrush(fill);
-            g.FillEllipse(b, 1, 1, 30, 30);
-            using var w = new SolidBrush(Color.White);
-            using var pen = new Pen(Color.White, 2.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-            using (var p = Theme.Round(new RectangleF(13, 6, 6, 14), 3)) g.FillPath(w, p);
-            g.DrawArc(pen, 9, 9, 14, 14, 20, 140);
-            g.DrawLine(pen, 16, 23, 16, 26);
+            u = await Updater.CheckAsync();
+            if (u == null) result = L.T($"Güncel (v{Updater.Current})", $"Up to date (v{Updater.Current})");
+            Log.Write(u == null ? $"Update check: up to date ({Updater.Current})." : $"Update check: {u.Version} available.");
         }
-        IntPtr h = bmp.GetHicon();
-        try { using var tmp = Icon.FromHandle(h); return (Icon)tmp.Clone(); }
-        finally { Native.DestroyIcon(h); }
+        catch (Exception ex)
+        {
+            Log.Write("Update check failed: " + ex.Message);
+            result = L.T("Denetlenemedi (internet?)", "Check failed (internet?)");
+        }
+        _update = u;
+        _main.SetUpdate(u, manual ? result : null);
+        if (u != null && _settings.NotifiedVersion != u.Version.ToString())
+        {
+            _settings.NotifiedVersion = u.Version.ToString(); _settings.Save();
+            _tray.ShowBalloonTip(10000, L.T($"EchoCancel v{u.Version} hazır", $"EchoCancel v{u.Version} is available"),
+                L.T("Güncellemek için tıkla. Uygulama kendini kapatıp yeni sürümle yeniden açılır.", "Click to update. The app closes and reopens on the new version."), ToolTipIcon.Info);
+        }
+    }
+
+    private async void StartUpdate()
+    {
+        var u = _update;
+        if (u == null || _updating) return;
+        _updating = true;
+        _main.SetUpdateProgress(L.T("İndiriliyor…", "Downloading…"), busy: true);
+        var progress = new Progress<int>(p => _main.SetUpdateProgress(L.T($"İndiriliyor… %{p}", $"Downloading… {p}%"), busy: true));
+        var (started, msg) = await Updater.DownloadAndRunAsync(u, progress);
+        if (started)
+        {
+            _main.SetUpdateProgress(L.T("Kuruluyor… uygulama yeniden açılacak", "Installing… the app will reopen"), busy: true);
+            await Task.Delay(800);
+            ExitThread(); // ses aygıtlarını bırak; kurulum yeni sürümü kurup açar
+            return;
+        }
+        _updating = false;
+        _main.SetUpdate(u);
+        var answer = MessageBox.Show(_main.Visible ? _main : null, msg + L.T("\n\nİndirme sayfası açılsın mı?", "\n\nOpen the download page?"), "EchoCancel", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+        if (answer == DialogResult.Yes) try { Process.Start(new ProcessStartInfo(Updater.ReleasesPage) { UseShellExecute = true }); } catch { }
     }
 
     private void UpdateIcon()
     {
-        string key, tip;
+        string key = EchoCancel.App.MainForm.IconKeyFor(_engine), tip;
         switch (_engine.State)
         {
-            case EngineState.Off: key = "off"; tip = L.T("EchoCancel: kapalı (Discord'a sessizlik)", "EchoCancel: off (Discord gets silence)"); break;
+            case EngineState.Off: tip = L.T("EchoCancel: kapalı (Discord'a sessizlik)", "EchoCancel: off (Discord gets silence)"); break;
             case EngineState.Running:
-                bool open = _engine.Snapshot().GateOpen;
-                key = open ? "talk" : "idle";
+                bool open = key == "talk";
                 tip = open ? L.T("EchoCancel: sesin gidiyor", "EchoCancel: you're on air") : L.T("EchoCancel: hazır", "EchoCancel: ready");
                 break;
-            default: key = "wait"; tip = "EchoCancel: " + _engine.Status; break;
+            default: tip = "EchoCancel: " + _engine.Status; break;
         }
-        if (key != _iconKey) { _iconKey = key; _tray.Icon = _icons[key]; }
+        if (key != _iconKey) { _iconKey = key; _tray.Icon = Icons.Tray(key); }
         if (tip.Length > 63) tip = tip[..63];
         if (_tray.Text != tip) _tray.Text = tip;
     }
@@ -185,8 +223,9 @@ internal sealed class TrayContext : ApplicationContext
         if (disposing)
         {
             _timer.Dispose(); _tray.Dispose(); _menu.Dispose(); _setup?.Dispose(); _main.Dispose(); _ui.Dispose();
-            foreach (var i in _icons.Values) i.Dispose();
+            _updateTimer.Dispose();
         }
         base.Dispose(disposing);
     }
 }
+

@@ -105,7 +105,9 @@ public sealed class AudioEngine : IDisposable
     // Etkin ses grafiği (yalnızca denetçi iş parçacığı kurar/yıkar)
     private WasapiCapture? _mic;
     private LoopbackCapture? _loop;
-    private WasapiOut? _out;
+    private ICableOutput? _out;
+    private volatile bool _outExclusive;
+    private string _exclusiveFailReason = "";
     private volatile EchoPipeline? _pipe;
     private readonly object _pipeLock = new();
     private volatile bool _devicesDirty = true, _checkFollow;
@@ -367,13 +369,18 @@ public sealed class AudioEngine : IDisposable
         _micFill = 0; Interlocked.Exchange(ref _frames, 0); _procAvgUs = 0; _procMaxUs = 0;
 
         // 1) Sanal kabloya çıkış
-        int outRate, outCh;
-        using (var ac = outDev.AudioClient) { var mf = ac.MixFormat; outRate = mf.SampleRate; outCh = mf.Channels; _outFmt = Describe(mf); }
-        _outBuf = new DriftBuffer(ApmProcessor.SampleRate, outRate, _s.OutputBufferMs, 80, learned?.OutPpm ?? 0);
-        _out = new WasapiOut(outDev, AudioClientShareMode.Shared, true, 20);
-        _out.PlaybackStopped += OnPlaybackStopped;
-        _out.Init(new CableProvider(_outBuf, outRate, outCh));
-        _out.Play();
+        DriftBuffer MakeOutBuf(int rate) => _outBuf = new DriftBuffer(ApmProcessor.SampleRate, rate, _s.OutputBufferMs, 80, learned?.OutPpm ?? 0);
+        ICableOutput? output = null;
+        if (_s.ExclusiveOutput)
+        {
+            output = ExclusiveCableOutput.TryOpen(outDev, MakeOutBuf, out _exclusiveFailReason);
+            if (output == null) Log.Write("Exclusive output to cable not possible (" + _exclusiveFailReason + "); using shared mode. Full-screen share audio may contain your voice.");
+        }
+        output ??= new SharedCableOutput(outDev, MakeOutBuf);
+        _out = output;
+        _outExclusive = output.Exclusive;
+        _outFmt = output.Describe;
+        output.Stopped += OnOutputStopped;
 
         // 2) Hoparlör loopback (referans). Önce olay güdümlü, olmazsa yoklamalı.
         if (!_forcePolling)
@@ -469,7 +476,7 @@ public sealed class AudioEngine : IDisposable
         _mic = null; _loop = null; _out = null;
         if (mic != null) { mic.DataAvailable -= OnMic; mic.RecordingStopped -= OnRecordingStopped; Safe(mic.Dispose); }
         if (loop != null) { loop.DataAvailable -= OnLoopback; loop.RecordingStopped -= OnRecordingStopped; Safe(loop.Dispose); }
-        if (o != null) { o.PlaybackStopped -= OnPlaybackStopped; Safe(o.Dispose); }
+        if (o != null) { o.Stopped -= OnOutputStopped; Safe(o.Dispose); }
         lock (_pipeLock) _pipe = null;
         _refBuf = null; _outBuf = null;
         if (pipe != null) Safe(pipe.Dispose);
@@ -550,12 +557,15 @@ public sealed class AudioEngine : IDisposable
         _restart = true; _wake.Set();
     }
 
-    private void OnPlaybackStopped(object? sender, StoppedEventArgs e)
+    private void OnOutputStopped(Exception? ex)
     {
-        if (!ReferenceEquals(sender, _out)) return;
-        Log.Write("Output to virtual cable stopped: " + (e.Exception?.Message ?? "device closed"));
+        Log.Write("Output to virtual cable stopped: " + (ex?.Message ?? "device closed"));
         _restart = true; _wake.Set();
     }
+
+    /// <summary>Kabloya özel modda mı yazılıyor (ekran paylaşımı koruması etkin mi).</summary>
+    public bool OutputExclusive => _out != null && _outExclusive;
+    public bool OutputShared => _out != null && !_outExclusive;
 
     // ------------------------------------------------------------------ aygıt bildirimleri
     internal void OnDeviceEvent(string deviceId)

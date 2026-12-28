@@ -15,6 +15,12 @@ public sealed class AppSettings
     public bool Enabled { get; set; } = true;
     /// <summary>"auto" (Windows diline göre), "tr" ya da "en".</summary>
     public string Language { get; set; } = "auto";
+    /// <summary>Kabloya özel modda yaz: Discord'da tam ekran paylaşırken sesin yayına ikinci kez gitmez.</summary>
+    public bool ExclusiveOutput { get; set; } = true;
+    /// <summary>GitHub'da yeni sürüm çıkınca haber ver.</summary>
+    public bool AutoUpdateCheck { get; set; } = true;
+    /// <summary>Hakkında bildirim gösterilmiş son sürüm (aynı sürüm için tekrar balon çıkmasın).</summary>
+    public string? NotifiedVersion { get; set; }
     /// <summary>null = Windows varsayılan aygıtını izle.</summary>
     public string? MicId { get; set; }
     public string? SpeakerId { get; set; }

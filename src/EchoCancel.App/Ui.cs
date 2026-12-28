@@ -16,6 +16,7 @@ internal static class Theme
     public static readonly Color Dim = Color.FromArgb(96, 96, 108);
     public static readonly Color Accent = Color.FromArgb(56, 132, 255);
     public static readonly Color Green = Color.FromArgb(38, 201, 99);
+    public static readonly Color Orange = Color.FromArgb(245, 135, 20);
     public static readonly Color Amber = Color.FromArgb(245, 166, 35);
     public static readonly Color Red = Color.FromArgb(240, 82, 82);
 
