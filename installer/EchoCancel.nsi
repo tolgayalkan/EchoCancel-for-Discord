@@ -146,6 +146,9 @@ Section "EchoCancel" SecMain
   DetailPrint "$(Shortcuts)"
   CreateShortCut "$DESKTOP\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
   CreateShortCut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+  ; Windows simge önbelleği eski simgeyi göstermesin: kabuğu bilgilendir ve önbelleği yenile
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  nsExec::Exec '"$SYSDIR\ie4uinit.exe" -show'
   ; Önceden Windows ile başlıyorduysa öyle kalsın
   ReadRegStr $1 HKCU "${RUNKEY}" "EchoCancel"
   ${If} $1 != ""

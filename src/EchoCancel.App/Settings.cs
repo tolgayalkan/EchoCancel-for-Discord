@@ -21,6 +21,7 @@ public sealed class AppSettings
     public bool AutoUpdateCheck { get; set; } = true;
     /// <summary>Hakkında bildirim gösterilmiş son sürüm (aynı sürüm için tekrar balon çıkmasın).</summary>
     public string? NotifiedVersion { get; set; }
+    public DateTime? LastUpdateCheckUtc { get; set; }
     /// <summary>null = Windows varsayılan aygıtını izle.</summary>
     public string? MicId { get; set; }
     public string? SpeakerId { get; set; }

@@ -419,7 +419,7 @@ internal sealed class MainForm : Form
         bool clickable = _warning != null || _e.State == EngineState.Waiting;
         string key = IconKeyFor(_e);
         _header.Set(text, c, clickable, key);
-        if (key != _iconKey) { _iconKey = key; Icon = Icons.Get(key); } // görev çubuğu simgesi de duruma göre renk değiştirir
+        if (key != _iconKey) { _iconKey = key; Icon = Icons.Get(key); if (IsHandleCreated) Taskbar.SetBadge(Handle, key, null); } // görev çubuğu simgesi ve rozeti duruma göre değişir
         UpdateExclusiveHint();
     }
 
@@ -505,6 +505,12 @@ internal sealed class MainForm : Form
     }
 
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkWindow(this); }
+
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (m.Msg == (int)Taskbar.ButtonCreatedMessage) Taskbar.SetBadge(Handle, _iconKey, null); // düğme (yeniden) oluşunca rozeti koy
+    }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {

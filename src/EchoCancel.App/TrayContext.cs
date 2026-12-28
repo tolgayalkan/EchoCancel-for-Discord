@@ -36,9 +36,15 @@ internal sealed class TrayContext : ApplicationContext
         _timer.Tick += (_, _) => UpdateIcon();
         _timer.Start();
 
-        // Güncelleme denetimi: açılıştan 20 sn sonra, sonra 6 saatte bir.
+        // Güncelleme denetimi haftada bir: son denetimden 7 gün geçtiyse (açılıştan 20 sn sonra, sonra saatte bir bakılır).
         _updateTimer.Interval = 20_000;
-        _updateTimer.Tick += (_, _) => { _updateTimer.Interval = 6 * 3600 * 1000; if (_settings.AutoUpdateCheck) _ = CheckUpdatesAsync(manual: false); };
+        _updateTimer.Tick += (_, _) =>
+        {
+            _updateTimer.Interval = 3600 * 1000;
+            var last = _settings.LastUpdateCheckUtc;
+            if (_settings.AutoUpdateCheck && (last == null || DateTime.UtcNow - last.Value >= TimeSpan.FromDays(7) || last.Value > DateTime.UtcNow.AddDays(1)))
+                _ = CheckUpdatesAsync(manual: false);
+        };
         _updateTimer.Start();
 
         // Masaüstü kısayoluna yeniden tıklanınca (ikinci kopya) pencereyi öne getir.
@@ -152,6 +158,7 @@ internal sealed class TrayContext : ApplicationContext
         try
         {
             u = await Updater.CheckAsync();
+            _settings.LastUpdateCheckUtc = DateTime.UtcNow; _settings.Save();
             if (u == null) result = L.T($"Güncel (v{Updater.Current})", $"Up to date (v{Updater.Current})");
             Log.Write(u == null ? $"Update check: up to date ({Updater.Current})." : $"Update check: {u.Version} available.");
         }
