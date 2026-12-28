@@ -285,9 +285,9 @@ Compliance Disclosure:
 
 
 ================================================================================
-Fonts (subset and renamed as EchoSans*, EchoSerif)
+Fonts (subset and renamed as EchoSans*, EchoDisplay)
 Figtree: Copyright 2022 The Figtree Project Authors
-Source Serif 4: © 2014 - 2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+Outfit: Copyright 2021 The Outfit Project Authors
 ================================================================================
 
 Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)

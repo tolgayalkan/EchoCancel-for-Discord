@@ -6,17 +6,17 @@ using EchoCancel.Core;
 
 namespace EchoCancel.App;
 
-/// <summary>Uygulamaya gömülü yazı tipleri (Figtree ve Source Serif 4'ün Latin alt kümeleri, OFL). Açılamazsa Segoe UI.</summary>
+/// <summary>Uygulamaya gömülü yazı tipleri (Figtree ve Outfit'in Latin alt kümeleri, OFL). Açılamazsa Segoe UI.</summary>
 internal static class Fonts
 {
-    public const string Sans = "EchoSans", Medium = "EchoSansMedium", Semi = "EchoSansSemi", Serif = "EchoSerif";
+    public const string Sans = "EchoSans", Medium = "EchoSansMedium", Semi = "EchoSansSemi", Display = "EchoDisplay";
     private static readonly PrivateFontCollection Col = new();
     private static readonly Dictionary<string, FontFamily> Fam = new();
     private static readonly Dictionary<(string, float), Font> Cache = new();
 
     static Fonts()
     {
-        foreach (string n in new[] { Sans, Medium, Semi, Serif })
+        foreach (string n in new[] { Sans, Medium, Semi, Display })
             try
             {
                 using var s = typeof(Fonts).Assembly.GetManifestResourceStream(n + ".ttf")!;
@@ -128,7 +128,7 @@ internal sealed class MainView
         if (M.Key != _ringKey) { _ringPrev = _ringKey; _ringKey = M.Key; _fade = 0; }
         if (_fade < 1) { _fade = SystemInformation.UIEffectsEnabled ? Math.Min(1, _fade + 0.12f) : 1; Animating |= _fade < 1; }
 
-        Text(M.Title, Fonts.Serif, 36, Color.White, R(16, 62, W - 32, 46), 1);
+        Text(M.Title, Fonts.Display, 36, Color.White, R(16, 62, W - 32, 46), 1);
         bool warn = M.SubClickable;
         var subR = R(24, 108, W - 48, 42);
         Text(M.Sub, Fonts.Sans, 15, warn ? C(_hover == "warn" ? 0xFFE9A8 : 0xFFD166) : Sub, subR, 1, 0, wrap: true);
@@ -297,7 +297,7 @@ internal sealed class MainView
 
         // üst başlık ve ince kaydırma çubuğu
         IconButton("back", R(16, 60, 44, 44), () => Settings = false, r => { Lines(1.6f, Color.White, (29, 22), (15, 22)); Lines(1.6f, Color.White, (21, 16), (15, 22), (21, 28)); }, Color.FromArgb(26, 255, 255, 255));
-        Text(L.T("Ayarlar", "Settings"), Fonts.Serif, 26, Color.White, R(70, 60, 260, 44), 1);
+        Text(L.T("Ayarlar", "Settings"), Fonts.Display, 26, Color.White, R(70, 60, 260, 44), 1);
         if (max > 1)
         {
             float vh = H - ViewTop - 60, th = Math.Max(40, vh * (H - ViewTop) / _contentH);
